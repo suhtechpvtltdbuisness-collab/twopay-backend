@@ -1,0 +1,46 @@
+{
+  "name": "twopay-backend",
+  "version": "0.3.0",
+  "private": true,
+  "description": "REST API backend for B2B partner, B2C customer and admin applications",
+  "main": "src/server.js",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:dev": "node scripts/dev-mongo.js",
+    "setup:env": "node scripts/setup-env.js",
+    "seed": "node scripts/seed.js",
+    "lint": "eslint .",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "docs:generate": "node scripts/generate-docs.js"
+  },
+  "dependencies": {
+    "argon2": "^0.45.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "jose": "^6.2.18",
+    "mongoose": "^9.13.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "svg-captcha": "^1.4.0",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@jest/globals": "^30.5.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "jest": "^30.5.2",
+    "mongodb-memory-server": "^11.4.0",
+    "pino-pretty": "^13.2.0",
+    "supertest": "^7.3.2"
+  }
+}

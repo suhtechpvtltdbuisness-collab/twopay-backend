@@ -1,0 +1,33 @@
+const define = (status, message, hint) => ({ status, message, hint });
+
+/** Single source of truth for API error codes. ERROR_CODES.md is generated from this. */
+export const ERROR_CODES = Object.freeze({
+  VALIDATION_ERROR: define(400, 'Validation failed', 'Show the messages in `details` beside the matching fields.'),
+  INVALID_JSON: define(400, 'Request body is not valid JSON', 'Send a JSON body with Content-Type: application/json.'),
+  BAD_REQUEST: define(400, 'Request could not be processed', 'Check headers and body encoding.'),
+  UNSAFE_INPUT: define(400, 'Request contains disallowed keys', 'Object keys must not start with "$" or contain ".".'),
+  INVALID_CAPTCHA: define(400, 'CAPTCHA is incorrect or expired', 'Load a new CAPTCHA and clear the input.'),
+  INVALID_OTP: define(400, 'The OTP is incorrect or no longer valid', 'Let the user retype it, or request a new OTP.'),
+  OTP_EXPIRED: define(400, 'The OTP has expired', 'Offer resend or start again.'),
+  INVALID_RESET_TOKEN: define(400, 'The reset link is invalid or has expired', 'Send the user to "Forgot password" again.'),
+  AUTH_REQUIRED: define(401, 'Authentication is required', 'Send the access token, or go to login.'),
+  INVALID_TOKEN: define(401, 'The token is not valid', 'Discard tokens and go to login.'),
+  TOKEN_EXPIRED: define(401, 'The access token has expired', 'Call refresh-token once, then retry the request.'),
+  SESSION_REVOKED: define(401, 'The session has ended', 'Discard tokens and go to login.'),
+  INVALID_CREDENTIALS: define(401, 'Incorrect username or password', 'Show a generic message and load a new CAPTCHA.'),
+  FORBIDDEN: define(403, 'You do not have permission to do this', 'Hide or disable the action for this user.'),
+  ACCOUNT_DISABLED: define(403, 'This account is not active', 'Ask the user to contact support.'),
+  CORS_ORIGIN_DENIED: define(403, 'Origin is not allowed', 'Ask the backend team to allow-list your origin.'),
+  ROUTE_NOT_FOUND: define(404, 'Route not found', 'Check the method and URL.'),
+  NOT_FOUND: define(404, 'Resource not found', 'Refresh the list; the item may have been removed.'),
+  DUPLICATE_RESOURCE: define(409, 'Resource already exists', 'The value in `details` is already in use.'),
+  INVALID_STATUS_TRANSITION: define(409, 'This action is not allowed in the current status', 'Reload the record and show its current status.'),
+  PAYLOAD_TOO_LARGE: define(413, 'Request body is too large', 'Reduce the body size.'),
+  ACCOUNT_LOCKED: define(423, 'Too many failed attempts. Try again later', 'Wait for the Retry-After seconds.'),
+  RATE_LIMITED: define(429, 'Too many requests', 'Wait for the number of seconds in the Retry-After header.'),
+  OTP_COOLDOWN: define(429, 'Please wait before requesting another OTP', 'Disable resend for Retry-After seconds.'),
+  OTP_LIMIT_REACHED: define(429, 'OTP request limit reached', 'Wait for the Retry-After seconds.'),
+  OTP_ATTEMPTS_EXCEEDED: define(429, 'Too many incorrect OTP attempts', 'Request a new OTP.'),
+  INTERNAL_ERROR: define(500, 'Something went wrong', 'Show a generic message and report the X-Request-Id.'),
+  SERVICE_UNAVAILABLE: define(503, 'Service is temporarily unavailable', 'Retry with backoff.'),
+});
