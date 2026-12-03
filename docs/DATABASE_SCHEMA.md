@@ -94,6 +94,59 @@ Additional indexes:
 
 - `{"expiresAt":1}` (TTL 0s)
 
+## Offer
+
+Collection: `offers`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `code` | String | yes | unique; max length 20 |
+| `title` | String | yes | max length 120 |
+| `service` | String | yes | one of FLIGHT, BUS, RECHARGE, BILL |
+| `discountType` | String | yes | one of FLAT, PERCENT |
+| `value` | Number | yes |  |
+| `minAmountPaise` | Number | no | default 0 |
+| `maxDiscountPaise` | Number | no |  |
+| `validTill` | Date | no |  |
+| `active` | Boolean | no | default true |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+
+Additional indexes:
+
+- `{"code":1}` (unique)
+
+## Order
+
+Collection: `orders`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `reference` | String | yes | unique |
+| `customer` | ObjectId | yes | references Customer |
+| `type` | String | yes | one of FLIGHT, BUS, RECHARGE, BILL |
+| `status` | String | no | one of PENDING_PAYMENT, CONFIRMED, CANCELLED; default PENDING_PAYMENT |
+| `amountPaise` | Number | yes |  |
+| `discountPaise` | Number | no | default 0 |
+| `offerCode` | String | no |  |
+| `details` | Mixed | yes |  |
+| `travelAt` | Date | no |  |
+| `providerReference` | String | no |  |
+| `isMock` | Boolean | yes |  |
+| `expiresAt` | Date | yes |  |
+| `cancelledAt` | Date | no |  |
+| `refund` | Embedded | no |  |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+
+Additional indexes:
+
+- `{"reference":1}` (unique)
+- `{"customer":1,"createdAt":-1}`
+- `{"type":1,"status":1,"createdAt":-1}`
+
 ## OTPVerification
 
 Collection: `otpverifications`
@@ -234,6 +287,24 @@ Additional indexes:
 
 - `{"name":1}` (unique)
 
+## SavedPassenger
+
+Collection: `savedpassengers`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `customer` | ObjectId | yes | references Customer |
+| `name` | String | yes | max length 80 |
+| `age` | Number | yes |  |
+| `gender` | String | yes | one of MALE, FEMALE, OTHER |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+
+Additional indexes:
+
+- `{"customer":1,"createdAt":-1}`
+
 ## Session
 
 Collection: `sessions`
@@ -258,3 +329,25 @@ Additional indexes:
 
 - `{"audience":1,"userId":1,"revokedAt":1}`
 - `{"expiresAt":1}` (TTL 0s)
+
+## SupportTicket
+
+Collection: `supporttickets`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `customer` | ObjectId | no | references Customer |
+| `name` | String | no | max length 80 |
+| `email` | String | no | max length 254 |
+| `subject` | String | yes | max length 150 |
+| `orderReference` | String | no | max length 40 |
+| `status` | String | no | one of OPEN, ANSWERED, CLOSED; default OPEN |
+| `messages` | Object[] | no | fields: from, text, at |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+
+Additional indexes:
+
+- `{"customer":1,"createdAt":-1}`
+- `{"status":1,"createdAt":-1}`

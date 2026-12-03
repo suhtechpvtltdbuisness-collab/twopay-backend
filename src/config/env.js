@@ -73,6 +73,9 @@ const envSchema = z
     EMAIL_PROVIDER: z.enum(['console']).optional(),
     EMAIL_API_KEY: optional,
 
+    // "mock" returns invented flights, buses, plans and bills. No real supplier is integrated yet.
+    SUPPLIER_PROVIDER: z.enum(['mock']).optional(),
+
     PAYMENT_PROVIDER: optional,
     PAYMENT_KEY_ID: optional,
     PAYMENT_KEY_SECRET: optional,
@@ -95,6 +98,7 @@ const envSchema = z
       issue('COOKIE_SAMESITE', '"none" requires HTTPS and is allowed only in production');
     }
     if (env.NODE_ENV === 'production') {
+      if (env.SUPPLIER_PROVIDER === 'mock') issue('SUPPLIER_PROVIDER', 'the mock supplier is not allowed in production');
       for (const key of ['SMS_PROVIDER', 'EMAIL_PROVIDER']) {
         if (env[key] === 'console') issue(key, 'the console provider is not allowed in production');
       }

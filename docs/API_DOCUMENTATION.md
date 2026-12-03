@@ -4557,3 +4557,3736 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Search airports
+
+`GET /api/v1/b2c/flights/airports`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `q` | query | no | `{"default":"","type":"string","maxLength":40}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "city": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "code",
+      "city"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Search flights
+
+`GET /api/v1/b2c/flights/search`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+- **Notes:** One way. For a round trip search each direction. Each result has a `quoteId` valid for 15 minutes.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `from` | query | yes | `{"type":"string","pattern":"^[A-Z]{3}$"}` |
+| `to` | query | yes | `{"type":"string","pattern":"^[A-Z]{3}$"}` |
+| `date` | query | yes | `{"type":"string","format":"date","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "quoteId": {
+        "type": "string"
+      },
+      "airline": {
+        "type": "string"
+      },
+      "farePaise": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "quoteId",
+      "airline",
+      "farePaise"
+    ],
+    "additionalProperties": {}
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Fare details
+
+`GET /api/v1/b2c/flights/fares/{quoteId}`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `quoteId` | path | yes | `{"type":"string","minLength":8,"maxLength":40}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "quoteId": {
+      "type": "string"
+    },
+    "airline": {
+      "type": "string"
+    },
+    "farePaise": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "quoteId",
+    "airline",
+    "farePaise"
+  ],
+  "additionalProperties": {}
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 410 | `QUOTE_EXPIRED`: This price is no longer available |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Book a flight
+
+`POST /api/v1/b2c/flights/bookings`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Creates an order awaiting payment. The price comes from the quote.
+
+**Example request body**
+
+```json
+{
+  "quoteId": "from-search",
+  "travellers": [
+    {
+      "name": "Ravi Kumar",
+      "age": 30,
+      "gender": "MALE"
+    }
+  ],
+  "contact": {
+    "mobile": "9876543210",
+    "email": "ravi@example.com"
+  }
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "quoteId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 40
+    },
+    "travellers": {
+      "minItems": 1,
+      "maxItems": 9,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "age",
+          "gender"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "contact": {
+      "type": "object",
+      "properties": {
+        "mobile": {
+          "type": "string",
+          "pattern": "^[6-9]\\d{9}$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        }
+      },
+      "required": [
+        "mobile",
+        "email"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "quoteId",
+    "travellers",
+    "contact"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 410 | `QUOTE_EXPIRED`: This price is no longer available |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Search cities
+
+`GET /api/v1/b2c/buses/cities`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `q` | query | no | `{"default":"","type":"string","maxLength":40}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "string"
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Search buses
+
+`GET /api/v1/b2c/buses/search`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+- **Notes:** Results include boarding and dropping points and a `quoteId` valid for 15 minutes.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `from` | query | yes | `{"type":"string","minLength":2,"maxLength":60}` |
+| `to` | query | yes | `{"type":"string","minLength":2,"maxLength":60}` |
+| `date` | query | yes | `{"type":"string","format":"date","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "quoteId": {
+        "type": "string"
+      },
+      "tripId": {
+        "type": "string"
+      },
+      "operator": {
+        "type": "string"
+      },
+      "farePaise": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "quoteId",
+      "tripId",
+      "operator",
+      "farePaise"
+    ],
+    "additionalProperties": {}
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Seat map
+
+`GET /api/v1/b2c/buses/seats/{quoteId}`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `quoteId` | path | yes | `{"type":"string","minLength":8,"maxLength":40}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "number": {
+        "type": "string"
+      },
+      "farePaise": {
+        "type": "number"
+      },
+      "available": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "number",
+      "farePaise",
+      "available"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 410 | `QUOTE_EXPIRED`: This price is no longer available |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Hold seats and book
+
+`POST /api/v1/b2c/buses/bookings`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Holds the seats for 15 minutes and creates an order awaiting payment.
+
+**Example request body**
+
+```json
+{
+  "quoteId": "from-search",
+  "boardingPoint": "Delhi Central ISBT",
+  "droppingPoint": "Jaipur Main Bus Stand",
+  "passengers": [
+    {
+      "name": "Ravi Kumar",
+      "age": 30,
+      "gender": "MALE",
+      "seat": "L7"
+    }
+  ],
+  "contact": {
+    "mobile": "9876543210",
+    "email": "ravi@example.com"
+  }
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "quoteId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 40
+    },
+    "boardingPoint": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "droppingPoint": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "passengers": {
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER"
+            ]
+          },
+          "seat": {
+            "type": "string",
+            "pattern": "^[A-Z]\\d{1,2}$"
+          }
+        },
+        "required": [
+          "name",
+          "age",
+          "gender",
+          "seat"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "contact": {
+      "type": "object",
+      "properties": {
+        "mobile": {
+          "type": "string",
+          "pattern": "^[6-9]\\d{9}$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        }
+      },
+      "required": [
+        "mobile",
+        "email"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "quoteId",
+    "boardingPoint",
+    "droppingPoint",
+    "passengers",
+    "contact"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 409 | `SEAT_UNAVAILABLE`: The seat is not available |
+| 410 | `QUOTE_EXPIRED`: This price is no longer available |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Mobile operators
+
+`GET /api/v1/b2c/recharge/operators`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Recharge plans
+
+`GET /api/v1/b2c/recharge/plans`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `operatorId` | query | yes | `{"type":"string","minLength":2,"maxLength":30}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "amountPaise": {
+        "type": "number"
+      },
+      "validity": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "amountPaise",
+      "validity",
+      "description"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Create a recharge
+
+`POST /api/v1/b2c/recharge/orders`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Creates an order awaiting payment. Check its status with `GET /b2c/orders/:id`.
+
+**Example request body**
+
+```json
+{
+  "mobile": "9876543210",
+  "operatorId": "airtel",
+  "planId": "p299"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
+    },
+    "operatorId": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 30
+    },
+    "planId": {
+      "type": "string",
+      "maxLength": 30
+    }
+  },
+  "required": [
+    "mobile",
+    "operatorId",
+    "planId"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Bill categories
+
+`GET /api/v1/b2c/bills/categories`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "string"
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Billers in a category
+
+`GET /api/v1/b2c/bills/billers`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `category` | query | yes | `{"type":"string","maxLength":30}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "idLabel": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "category",
+      "name",
+      "idLabel"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Fetch a bill
+
+`POST /api/v1/b2c/bills/fetch`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+**Example request body**
+
+```json
+{
+  "billerId": "mock-electricity",
+  "consumerNumber": "102345678"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "billerId": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "consumerNumber": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 30
+    }
+  },
+  "required": [
+    "billerId",
+    "consumerNumber"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "quoteId": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "quoteId",
+    "amountPaise"
+  ],
+  "additionalProperties": {}
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Pay a fetched bill
+
+`POST /api/v1/b2c/bills/orders`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Creates an order awaiting payment. The receipt is `GET /b2c/orders/:id`.
+
+**Example request body**
+
+```json
+{
+  "quoteId": "from-fetch"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "quoteId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 40
+    }
+  },
+  "required": [
+    "quoteId"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 410 | `QUOTE_EXPIRED`: This price is no longer available |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## My bookings, recharges and bill payments
+
+`GET /api/v1/b2c/orders`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** `view` is for journeys: upcoming, completed or cancelled. Use `type=RECHARGE` for recharge history.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt","travelAt"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `type` | query | no | `{"type":"string","enum":["FLIGHT","BUS","RECHARGE","BILL"]}` |
+| `view` | query | no | `{"type":"string","enum":["upcoming","completed","cancelled"]}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "reference": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "amountPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "discountPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "payablePaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "offerCode": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "details": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {}
+      },
+      "travelAt": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "providerReference": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "isMock": {
+        "type": "boolean"
+      },
+      "expiresAt": {
+        "type": "string"
+      },
+      "refund": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "amountPaise": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "feePaise": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amountPaise",
+              "feePaise",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "reference",
+      "type",
+      "status",
+      "amountPaise",
+      "discountPaise",
+      "payablePaise",
+      "offerCode",
+      "details",
+      "travelAt",
+      "providerReference",
+      "isMock",
+      "expiresAt",
+      "refund",
+      "createdAt"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Order details, ticket or receipt
+
+`GET /api/v1/b2c/orders/{id}`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** A CONFIRMED order carries the PNR or receipt number in `providerReference`. Also shows refund status.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Apply a coupon
+
+`POST /api/v1/b2c/orders/{id}/apply-offer`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**Example request body**
+
+```json
+{
+  "code": "FLY500"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 20
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `OFFER_NOT_APPLICABLE`: This offer cannot be applied<br>`INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## TEST ONLY: confirm without payment
+
+`POST /api/v1/b2c/orders/{id}/test-confirm`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Stands in for the payment gateway, which is not integrated yet. Works only with the mock supplier outside production. Do not build the final UI on it.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `FORBIDDEN`: You do not have permission to do this<br>`ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Cancellation charge
+
+`GET /api/v1/b2c/orders/{id}/cancellation`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "feePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "feePaise",
+    "amountPaise"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Cancel a booking
+
+`POST /api/v1/b2c/orders/{id}/cancel`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** The refund stays PENDING: money is not moved until a payment gateway is integrated.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Saved passengers
+
+`GET /api/v1/b2c/passengers`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "age": {
+        "type": "number"
+      },
+      "gender": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "age",
+      "gender"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Save a passenger
+
+`POST /api/v1/b2c/passengers`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+**Example request body**
+
+```json
+{
+  "name": "Ravi Kumar",
+  "age": 30,
+  "gender": "MALE"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "age": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120
+    },
+    "gender": {
+      "type": "string",
+      "enum": [
+        "MALE",
+        "FEMALE",
+        "OTHER"
+      ]
+    }
+  },
+  "required": [
+    "name",
+    "age",
+    "gender"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "age": {
+      "type": "number"
+    },
+    "gender": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "age",
+    "gender"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Delete a saved passenger
+
+`DELETE /api/v1/b2c/passengers/{id}`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "null"
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## List orders and refunds
+
+`GET /api/v1/admin/orders`
+
+- **Authentication:** Admin access token
+- **Required permission:** `orders:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Use `refundStatus=PENDING` for the refund queue.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `type` | query | no | `{"type":"string","enum":["FLIGHT","BUS","RECHARGE","BILL"]}` |
+| `status` | query | no | `{"type":"string","enum":["PENDING_PAYMENT","CONFIRMED","CANCELLED"]}` |
+| `refundStatus` | query | no | `{"type":"string","enum":["PENDING","PROCESSED"]}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "reference": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "amountPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "discountPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "payablePaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "offerCode": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "details": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {}
+      },
+      "travelAt": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "providerReference": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "isMock": {
+        "type": "boolean"
+      },
+      "expiresAt": {
+        "type": "string"
+      },
+      "refund": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "amountPaise": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "feePaise": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amountPaise",
+              "feePaise",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "reference",
+      "type",
+      "status",
+      "amountPaise",
+      "discountPaise",
+      "payablePaise",
+      "offerCode",
+      "details",
+      "travelAt",
+      "providerReference",
+      "isMock",
+      "expiresAt",
+      "refund",
+      "createdAt"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Get an order
+
+`GET /api/v1/admin/orders/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `orders:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Current offers
+
+`GET /api/v1/b2c/offers`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `service` | query | no | `{"type":"string","enum":["FLIGHT","BUS","RECHARGE","BILL"]}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "code": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "service": {
+        "type": "string"
+      },
+      "discountType": {
+        "type": "string"
+      },
+      "value": {
+        "type": "number"
+      },
+      "minAmountPaise": {
+        "type": "number"
+      },
+      "maxDiscountPaise": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "validTill": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "active": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "code",
+      "title",
+      "service",
+      "discountType",
+      "value",
+      "minAmountPaise",
+      "maxDiscountPaise",
+      "validTill",
+      "active"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## List offers
+
+`GET /api/v1/admin/offers`
+
+- **Authentication:** Admin access token
+- **Required permission:** `offers:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "code": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "service": {
+        "type": "string"
+      },
+      "discountType": {
+        "type": "string"
+      },
+      "value": {
+        "type": "number"
+      },
+      "minAmountPaise": {
+        "type": "number"
+      },
+      "maxDiscountPaise": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "validTill": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "active": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "code",
+      "title",
+      "service",
+      "discountType",
+      "value",
+      "minAmountPaise",
+      "maxDiscountPaise",
+      "validTill",
+      "active"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Create an offer
+
+`POST /api/v1/admin/offers`
+
+- **Authentication:** Admin access token
+- **Required permission:** `offers:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+**Example request body**
+
+```json
+{
+  "code": "FLY500",
+  "title": "Save ₹500 on your first flight",
+  "service": "FLIGHT",
+  "discountType": "FLAT",
+  "value": 50000,
+  "minAmountPaise": 300000
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{3,20}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 120
+    },
+    "service": {
+      "type": "string",
+      "enum": [
+        "FLIGHT",
+        "BUS",
+        "RECHARGE",
+        "BILL"
+      ]
+    },
+    "discountType": {
+      "type": "string",
+      "enum": [
+        "FLAT",
+        "PERCENT"
+      ]
+    },
+    "value": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "minAmountPaise": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "maxDiscountPaise": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "validTill": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+    }
+  },
+  "required": [
+    "code",
+    "title",
+    "service",
+    "discountType",
+    "value"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "service": {
+      "type": "string"
+    },
+    "discountType": {
+      "type": "string"
+    },
+    "value": {
+      "type": "number"
+    },
+    "minAmountPaise": {
+      "type": "number"
+    },
+    "maxDiscountPaise": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "validTill": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "active": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "title",
+    "service",
+    "discountType",
+    "value",
+    "minAmountPaise",
+    "maxDiscountPaise",
+    "validTill",
+    "active"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 409 | `DUPLICATE_RESOURCE`: Resource already exists |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Enable or disable an offer
+
+`PATCH /api/v1/admin/offers/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `offers:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**Example request body**
+
+```json
+{
+  "active": true
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "active": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "active"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "service": {
+      "type": "string"
+    },
+    "discountType": {
+      "type": "string"
+    },
+    "value": {
+      "type": "number"
+    },
+    "minAmountPaise": {
+      "type": "number"
+    },
+    "maxDiscountPaise": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "validTill": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "active": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "title",
+    "service",
+    "discountType",
+    "value",
+    "minAmountPaise",
+    "maxDiscountPaise",
+    "validTill",
+    "active"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Contact form
+
+`POST /api/v1/b2c/contact`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `Content-Type: application/json`; `X-Request-Id` (optional)
+
+**Example request body**
+
+```json
+{
+  "name": "Ravi",
+  "email": "ravi@example.com",
+  "subject": "Question",
+  "message": "How do I book a bus?"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "email": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 150
+    },
+    "message": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "name",
+    "email",
+    "subject",
+    "message"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "received": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "required": [
+    "received"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Raise a ticket
+
+`POST /api/v1/b2c/support/tickets`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+**Example request body**
+
+```json
+{
+  "subject": "Refund not received",
+  "message": "Please check my refund."
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "subject": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 150
+    },
+    "message": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 2000
+    },
+    "orderReference": {
+      "type": "string",
+      "maxLength": 40
+    }
+  },
+  "required": [
+    "subject",
+    "message"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subject": {
+      "type": "string"
+    },
+    "orderReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "text",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "email",
+    "subject",
+    "orderReference",
+    "status",
+    "messages",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## My tickets
+
+`GET /api/v1/b2c/support/tickets`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `status` | query | no | `{"type":"string","enum":["OPEN","ANSWERED","CLOSED"]}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "email": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "subject": {
+        "type": "string"
+      },
+      "orderReference": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "status": {
+        "type": "string"
+      },
+      "messages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "from",
+            "text",
+            "at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "email",
+      "subject",
+      "orderReference",
+      "status",
+      "messages",
+      "createdAt"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Ticket details
+
+`GET /api/v1/b2c/support/tickets/{id}`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subject": {
+      "type": "string"
+    },
+    "orderReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "text",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "email",
+    "subject",
+    "orderReference",
+    "status",
+    "messages",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## List tickets and contact messages
+
+`GET /api/v1/admin/support/tickets`
+
+- **Authentication:** Admin access token
+- **Required permission:** `support:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `status` | query | no | `{"type":"string","enum":["OPEN","ANSWERED","CLOSED"]}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "email": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "subject": {
+        "type": "string"
+      },
+      "orderReference": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "status": {
+        "type": "string"
+      },
+      "messages": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "from",
+            "text",
+            "at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "email",
+      "subject",
+      "orderReference",
+      "status",
+      "messages",
+      "createdAt"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Reply to a ticket
+
+`POST /api/v1/admin/support/tickets/{id}/reply`
+
+- **Authentication:** Admin access token
+- **Required permission:** `support:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** The reply is stored on the ticket. No email is sent.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**Example request body**
+
+```json
+{
+  "message": "We are checking this.",
+  "status": "ANSWERED"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "message": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 2000
+    },
+    "status": {
+      "default": "ANSWERED",
+      "type": "string",
+      "enum": [
+        "ANSWERED",
+        "CLOSED"
+      ]
+    }
+  },
+  "required": [
+    "message"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subject": {
+      "type": "string"
+    },
+    "orderReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "text",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "email",
+    "subject",
+    "orderReference",
+    "status",
+    "messages",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Popular destinations
+
+`GET /api/v1/b2c/content/destinations`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "string"
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## FAQs
+
+`GET /api/v1/b2c/content/faqs`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+- **Notes:** Terms, privacy and refund policy text stays in the frontend until legal text is supplied.
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "question": {
+        "type": "string"
+      },
+      "answer": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "question",
+      "answer"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |

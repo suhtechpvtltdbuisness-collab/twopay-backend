@@ -1,6 +1,6 @@
 /*
  * Builds a Postman v2.1 collection meant to be handed to frontend developers: one folder per
- * tag, with ids and tokens captured from responses. It carries no saved example responses.
+ * client panel with a subfolder per tag, with ids and tokens captured from responses. It carries no saved example responses.
  * It must never contain a real credential.
  */
 const INTRO = `REST API for the B2B partner, B2C customer and admin applications.
@@ -27,6 +27,7 @@ const DEFAULTS = {
   inquiryEmail: 'applicant@example.com',
   inquiryMobile: '9876501234',
   newStaffEmail: 'staff@example.com',
+  travelDate: '2026-12-20',
 };
 
 const PATH_ID = {
@@ -35,6 +36,12 @@ const PATH_ID = {
   '/admin/partner-inquiries': 'inquiryId',
   '/admin/partners': 'partnerId',
   '/admin/customers': 'customerId',
+  '/admin/orders': 'orderId',
+  '/admin/offers': 'offerId',
+  '/admin/support/tickets': 'ticketId',
+  '/b2c/orders': 'orderId',
+  '/b2c/passengers': 'passengerId',
+  '/b2c/support/tickets': 'ticketId',
 };
 
 /** Request bodies and queries that use variables in place of the documented example values. */
@@ -52,6 +59,9 @@ const BODY_VARIABLES = {
   'post /b2b/auth/reset-password': { token: '{{resetToken}}' },
   'post /b2c/auth/send-otp': { mobile: '{{customerMobile}}' },
   'post /b2c/auth/verify-otp': { otp: '{{b2cOtp}}' },
+  'post /b2c/flights/bookings': { quoteId: '{{flightQuoteId}}' },
+  'post /b2c/buses/bookings': { quoteId: '{{busQuoteId}}' },
+  'post /b2c/bills/orders': { quoteId: '{{billQuoteId}}' },
   'post /b2b/partner-inquiries': { email: '{{inquiryEmail}}', mobile: '{{inquiryMobile}}' },
   'post /admin/admins': { email: '{{newStaffEmail}}', roleId: '{{adminRoleId}}' },
   'patch /admin/partners/:id/assignment': { adminId: '{{staffAdminId}}' },
@@ -60,6 +70,10 @@ const BODY_VARIABLES = {
 };
 
 const REQUIRED_QUERY = {
+  'get /b2c/flights/search': { from: 'DEL', to: 'BOM', date: '{{travelDate}}' },
+  'get /b2c/buses/search': { from: 'Delhi', to: 'Jaipur', date: '{{travelDate}}' },
+  'get /b2c/recharge/plans': { operatorId: 'airtel' },
+  'get /b2c/bills/billers': { category: 'electricity' },
   'get /b2b/partner-inquiries/status': { referenceNumber: '{{inquiryReference}}', mobile: '{{inquiryMobile}}' },
 };
 
@@ -86,6 +100,20 @@ const SAVES = {
   'patch /admin/partner-inquiries/:id/status': { partnerId: 'data.partnerId' },
   'get /admin/partners': { partnerId: 'data[0] && data[0].id' },
   'get /admin/customers': { customerId: 'data[0] && data[0].id' },
+  'get /b2c/flights/search': { flightQuoteId: 'data[0] && data[0].quoteId' },
+  'get /b2c/buses/search': { busQuoteId: 'data[0] && data[0].quoteId' },
+  'post /b2c/bills/fetch': { billQuoteId: 'data.quoteId' },
+  'post /b2c/flights/bookings': { orderId: 'data.id' },
+  'post /b2c/buses/bookings': { orderId: 'data.id' },
+  'post /b2c/recharge/orders': { orderId: 'data.id' },
+  'post /b2c/bills/orders': { orderId: 'data.id' },
+  'get /b2c/orders': { orderId: 'data[0] && data[0].id' },
+  'get /admin/orders': { orderId: 'data[0] && data[0].id' },
+  'post /b2c/passengers': { passengerId: 'data.id' },
+  'post /admin/offers': { offerId: 'data.id' },
+  'get /admin/offers': { offerId: 'data[0] && data[0].id' },
+  'post /b2c/support/tickets': { ticketId: 'data.id' },
+  'get /admin/support/tickets': { ticketId: 'data[0] && data[0].id' },
 };
 
 /** Within a folder: sign in first, sign out last. */
@@ -149,6 +177,9 @@ function buildRequest(route, operation) {
         : { key: p.name, value: String(p.schema.default ?? p.schema.enum?.[0] ?? ''), disabled: true },
     );
   const variable = route.path.includes('/:id') ? [{ key: 'id', value: `{{${idVariable}}}` }] : [];
+  if (route.path.includes('/:quoteId')) {
+    variable.push({ key: 'quoteId', value: route.path.includes('/flights/') ? '{{flightQuoteId}}' : '{{busQuoteId}}' });
+  }
   const active = query.filter((q) => !q.disabled).map((q) => `${q.key}=${q.value}`);
   const body = operation.requestBody ? { ...route.example, ...BODY_VARIABLES[key] } : null;
 
@@ -172,6 +203,10 @@ function buildRequest(route, operation) {
   };
 }
 
+/** Top-level folders, one per client application, chosen by the first path segment. */
+const PANELS = { admin: 'Admin Panel', b2b: 'B2B Panel', b2c: 'B2C Panel' };
+const panelOf = (route) => PANELS[route.path.split('/')[1]] ?? 'Common';
+
 const authRank = (route) => AUTH_ORDER.indexOf(route.path.split('/auth/')[1] ?? '');
 
 export function buildPostmanCollection(routes, openapi, baseUrl) {
@@ -189,10 +224,17 @@ export function buildPostmanCollection(routes, openapi, baseUrl) {
       request,
       response: [],
     };
-    folders.set(route.tag, [...(folders.get(route.tag) ?? []), item]);
+    const panel = panelOf(route);
+    const tags = folders.get(panel) ?? new Map();
+    folders.set(panel, tags.set(route.tag, [...(tags.get(route.tag) ?? []), item]));
   }
 
-  const item = [...folders].map(([name, requests]) => ({ name, item: requests }));
+  const item = [...Object.values(PANELS), 'Common']
+    .filter((panel) => folders.has(panel))
+    .map((panel) => ({
+      name: panel,
+      item: [...folders.get(panel)].map(([name, requests]) => ({ name, item: requests })),
+    }));
   const used = new Set([...JSON.stringify(item).matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]));
   used.delete('baseUrl');
 

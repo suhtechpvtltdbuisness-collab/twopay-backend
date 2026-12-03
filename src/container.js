@@ -1,5 +1,6 @@
 import { createEmailSender } from './integrations/email/index.js';
 import { createSmsSender } from './integrations/sms/index.js';
+import { createSupplier } from './integrations/suppliers/index.js';
 import { createRateLimiter } from './common/middleware/security.js';
 import { createStore } from './database/store.js';
 import { createAuditService } from './modules/audit-logs/audit.service.js';
@@ -10,6 +11,7 @@ import { createPasswordAuthService } from './modules/auth/password-auth.service.
 import { createSessionService } from './modules/auth/session.service.js';
 import { createTokenDelivery } from './modules/auth/token-delivery.js';
 import { createCaptchaService } from './modules/captcha/captcha.service.js';
+import { createOrderService } from './modules/orders/order.service.js';
 import { createOtpService } from './modules/otp/otp.service.js';
 import { createCustomerService } from './modules/customers/customer.service.js';
 import { createInquiryService } from './modules/partner-inquiries/inquiry.service.js';
@@ -32,6 +34,7 @@ export function createContainer({ env, logger, store = createStore(), overrides 
     ((name, multiplier = 1, { max = env.AUTH_RATE_LIMIT_MAX * multiplier, windowSeconds = 60 } = {}) =>
       createRateLimiter(store, { name, windowSeconds, max, failOpen: false }));
 
+  const supplier = createSupplier(env);
   const audit = createAuditService(logger);
   const tokens = createTokenService(env);
   const sessions = createSessionService({ tokens, audit });
@@ -44,6 +47,8 @@ export function createContainer({ env, logger, store = createStore(), overrides 
     store,
     limit,
     audit,
+    supplier,
+    orders: createOrderService({ env, store, supplier }),
     tokens,
     sessions,
     otp,

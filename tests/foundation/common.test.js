@@ -116,7 +116,7 @@ describe('generated documentation', () => {
   });
 
   const collection = JSON.parse(documents['postman/twopay.postman_collection.json']);
-  const requests = collection.item.flatMap((folder) => folder.item);
+  const requests = collection.item.flatMap((panel) => panel.item.flatMap((folder) => folder.item));
 
   it('puts every operation in the Postman collection', () => {
     const operations = Object.values(openapi.paths).flatMap((methods) => Object.keys(methods));

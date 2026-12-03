@@ -18,6 +18,10 @@ export const PERMISSIONS = [
   { key: 'partners:assign', audience: 'admin', description: 'Assign partners to administrators' },
   { key: 'customers:read', audience: 'admin', description: 'View customers' },
   { key: 'customers:manage', audience: 'admin', description: 'Block and unblock customers' },
+  { key: 'orders:read', audience: 'admin', description: 'View bookings, recharges, bills and refunds' },
+  { key: 'offers:manage', audience: 'admin', description: 'Create and update offers' },
+  { key: 'support:read', audience: 'admin', description: 'View support tickets' },
+  { key: 'support:manage', audience: 'admin', description: 'Reply to support tickets' },
 ];
 
 export const SYSTEM_ROLES = [
@@ -36,6 +40,10 @@ export const SYSTEM_ROLES = [
       'partners:manage',
       'customers:read',
       'customers:manage',
+      'orders:read',
+      'offers:manage',
+      'support:read',
+      'support:manage',
     ],
   },
   { name: 'B2B_PARTNER', audience: 'b2b', description: 'Default partner role', permissions: [] },

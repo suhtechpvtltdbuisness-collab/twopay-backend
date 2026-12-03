@@ -1,0 +1,52 @@
+import { z } from 'zod';
+
+export const orderView = z.object({
+  id: z.string(),
+  reference: z.string(),
+  type: z.string(),
+  status: z.string(),
+  amountPaise: z.number().int(),
+  discountPaise: z.number().int(),
+  payablePaise: z.number().int(),
+  offerCode: z.string().nullable(),
+  details: z.record(z.string(), z.unknown()),
+  travelAt: z.string().nullable(),
+  providerReference: z.string().nullable(),
+  isMock: z.boolean(),
+  expiresAt: z.string(),
+  refund: z.object({ amountPaise: z.number().int(), feePaise: z.number().int(), status: z.string() }).nullable(),
+  createdAt: z.string(),
+});
+
+export const toOrder = (o) => ({
+  id: String(o._id),
+  reference: o.reference,
+  type: o.type,
+  status: o.status,
+  amountPaise: o.amountPaise,
+  discountPaise: o.discountPaise,
+  payablePaise: o.amountPaise - o.discountPaise,
+  offerCode: o.offerCode ?? null,
+  details: o.details,
+  travelAt: o.travelAt?.toISOString() ?? null,
+  providerReference: o.providerReference ?? null,
+  isMock: o.isMock,
+  expiresAt: o.expiresAt.toISOString(),
+  refund: o.refund ? { amountPaise: o.refund.amountPaise, feePaise: o.refund.feePaise, status: o.refund.status } : null,
+  createdAt: o.createdAt.toISOString(),
+});
+
+export const isoDate = z.iso.date();
+export const travelDate = z.iso
+  .date()
+  .refine((d) => d >= new Date().toISOString().slice(0, 10), 'must not be in the past');
+export const quoteId = z.string().min(8).max(40);
+export const traveller = {
+  name: z.string().trim().min(2).max(80),
+  age: z.number().int().min(0).max(120),
+  gender: z.enum(['MALE', 'FEMALE', 'OTHER']),
+};
+export const contact = z.strictObject({
+  mobile: z.string().regex(/^[6-9]\d{9}$/, 'must be a 10 digit Indian mobile number'),
+  email: z.email().max(254),
+});

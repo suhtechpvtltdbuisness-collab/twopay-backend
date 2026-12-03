@@ -32,6 +32,9 @@ Branch on `error.code`, not on `message`.
 | `NOT_FOUND` | 404 | Resource not found | Refresh the list; the item may have been removed. |
 | `DUPLICATE_RESOURCE` | 409 | Resource already exists | The value in `details` is already in use. |
 | `INVALID_STATUS_TRANSITION` | 409 | This action is not allowed in the current status | Reload the record and show its current status. |
+| `QUOTE_EXPIRED` | 410 | This price is no longer available | Search or fetch again. |
+| `SEAT_UNAVAILABLE` | 409 | The seat is not available | Reload the seat map. |
+| `OFFER_NOT_APPLICABLE` | 409 | This offer cannot be applied | Show the message and keep the original price. |
 | `PAYLOAD_TOO_LARGE` | 413 | Request body is too large | Reduce the body size. |
 | `ACCOUNT_LOCKED` | 423 | Too many failed attempts. Try again later | Wait for the Retry-After seconds. |
 | `RATE_LIMITED` | 429 | Too many requests | Wait for the number of seconds in the Retry-After header. |
