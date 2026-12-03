@@ -76,6 +76,19 @@ const envSchema = z
     // "mock" returns invented flights, buses, plans and bills. No real supplier is integrated yet.
     SUPPLIER_PROVIDER: z.enum(['mock']).optional(),
 
+    // A shared demo server for frontend developers: mock suppliers, and OTPs shown in the
+    // response for the listed test accounts only. Never switch on for real customers.
+    DEMO_MODE: boolFlag.default(false),
+    DEMO_MOBILES: csv('').pipe(
+      z.array(
+        z
+          .string()
+          .regex(/^(\+91)?[6-9]\d{9}$/, 'must be 10 digit Indian mobile numbers')
+          .transform((v) => `+91${v.slice(-10)}`),
+      ),
+    ),
+    DEMO_ADMIN_EMAILS: csv('').pipe(z.array(z.string().toLowerCase().pipe(z.email()))),
+
     PAYMENT_PROVIDER: optional,
     PAYMENT_KEY_ID: optional,
     PAYMENT_KEY_SECRET: optional,
@@ -97,8 +110,12 @@ const envSchema = z
     if (env.COOKIE_SAMESITE === 'none' && env.NODE_ENV !== 'production') {
       issue('COOKIE_SAMESITE', '"none" requires HTTPS and is allowed only in production');
     }
+    // Keeps invented bookings and shown OTPs away from real data.
+    if (env.DEMO_MODE && !/\/\/[^/]+\/[^/?]*demo/i.test(env.MONGODB_URI)) {
+      issue('MONGODB_URI', 'DEMO_MODE needs a database with "demo" in its name, for example .../twopaydb_demo');
+    }
     if (env.NODE_ENV === 'production') {
-      if (env.SUPPLIER_PROVIDER === 'mock') issue('SUPPLIER_PROVIDER', 'the mock supplier is not allowed in production');
+      if (env.SUPPLIER_PROVIDER === 'mock' && !env.DEMO_MODE) issue('SUPPLIER_PROVIDER', 'the mock supplier is not allowed in production');
       for (const key of ['SMS_PROVIDER', 'EMAIL_PROVIDER']) {
         if (env[key] === 'console') issue(key, 'the console provider is not allowed in production');
       }

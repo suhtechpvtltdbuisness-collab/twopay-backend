@@ -100,9 +100,9 @@ export function createOrderService({ env, store, supplier }) {
       return new Set(seats.filter((_, i) => states[i]));
     },
 
-    /** DEVELOPMENT ONLY: stands in for a successful payment until a gateway is integrated. */
+    /** DEVELOPMENT AND DEMO ONLY: stands in for a successful payment until a gateway is integrated. */
     async testConfirm(customerId, id) {
-      if (env.NODE_ENV === 'production' || !supplier().isMock) throw new AppError('FORBIDDEN');
+      if ((env.NODE_ENV === 'production' && !env.DEMO_MODE) || !supplier().isMock) throw new AppError('FORBIDDEN');
       const order = await Order.findOneAndUpdate(
         { _id: id, customer: customerId, status: 'PENDING_PAYMENT', expiresAt: mongoose.trusted({ $gt: new Date() }) },
         { status: 'CONFIRMED', providerReference: `MOCK${randomDigits(8)}` },

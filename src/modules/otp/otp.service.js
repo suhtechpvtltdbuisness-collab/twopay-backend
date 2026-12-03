@@ -11,9 +11,11 @@ export function createOtpService({ env, logger, store, sms }) {
   const storeKey = (kind, phone) => `otp:${kind}:${phone}`;
   const digest = (requestId, otp) => hmac(env.OTP_HASH_SECRET, `${requestId}:${otp}`);
 
+  const isDemo = (phone) => env.DEMO_MODE && env.DEMO_MOBILES.includes(phone);
+
   /** Per-number cooldown and hourly cap, shared by send and resend. */
   async function reserveSend(phone) {
-    if (!sms) throw new AppError('SERVICE_UNAVAILABLE');
+    if (!sms && !isDemo(phone)) throw new AppError('SERVICE_UNAVAILABLE');
     const cooldown = storeKey('cooldown', phone);
     if (!(await store.setIfAbsent(cooldown, '1', env.OTP_RESEND_COOLDOWN_SECONDS))) {
       throw new AppError('OTP_COOLDOWN', { retryAfterSeconds: await store.ttl(cooldown) });
@@ -28,7 +30,8 @@ export function createOtpService({ env, logger, store, sms }) {
   async function deliver(phone, requestId, otp) {
     try {
       const minutes = Math.ceil(env.OTP_TTL_SECONDS / 60);
-      await sms.send({ to: phone, message: `Your OTP is ${otp}. It expires in ${minutes} minutes.` });
+      // A demo number gets its code in the response, so nothing is sent.
+      if (!isDemo(phone)) await sms.send({ to: phone, message: `Your OTP is ${otp}. It expires in ${minutes} minutes.` });
     } catch (err) {
       logger.error({ err }, 'OTP delivery failed');
       await OtpVerification.updateOne({ requestId }, { invalidatedAt: new Date() });
@@ -39,8 +42,8 @@ export function createOtpService({ env, logger, store, sms }) {
       requestId,
       expiresInSeconds: env.OTP_TTL_SECONDS,
       resendAfterSeconds: env.OTP_RESEND_COOLDOWN_SECONDS,
-      // Only possible when NODE_ENV=development; env validation enforces this.
-      ...(env.OTP_DEV_MODE && env.NODE_ENV === 'development' ? { devOtp: otp } : {}),
+      // OTP_DEV_MODE is possible only when NODE_ENV=development; env validation enforces this.
+      ...((env.OTP_DEV_MODE && env.NODE_ENV === 'development') || isDemo(phone) ? { devOtp: otp } : {}),
     };
   }
 

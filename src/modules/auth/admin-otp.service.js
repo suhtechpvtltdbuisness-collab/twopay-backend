@@ -14,8 +14,10 @@ export function createAdminOtpService({ env, logger, store, sms }) {
 
   return {
     async send(admin) {
+      const demo = env.DEMO_MODE && env.DEMO_ADMIN_EMAILS.includes(admin.email);
+      const showCode = devMode || demo;
       // Outside development the code must really reach the administrator's phone.
-      if (!devMode) {
+      if (!showCode) {
         if (!sms) throw new AppError('SERVICE_UNAVAILABLE');
         if (!admin.mobile) {
           throw new AppError('FORBIDDEN', { message: 'No mobile number is set for this account' });
@@ -34,7 +36,7 @@ export function createAdminOtpService({ env, logger, store, sms }) {
       // Only the newest login of an account can be completed.
       await store.set(latestKey(admin.id), requestId, env.OTP_TTL_SECONDS);
 
-      if (sms && admin.mobile) {
+      if (!demo && sms && admin.mobile) {
         try {
           const minutes = Math.ceil(env.OTP_TTL_SECONDS / 60);
           await sms.send({ to: admin.mobile, message: `Your admin login OTP is ${otp}. It expires in ${minutes} minutes.` });
@@ -48,7 +50,7 @@ export function createAdminOtpService({ env, logger, store, sms }) {
         requestId,
         expiresInSeconds: env.OTP_TTL_SECONDS,
         maskedMobile: admin.mobile ? `******${admin.mobile.slice(-4)}` : null,
-        ...(devMode ? { devOtp: otp } : {}),
+        ...(showCode ? { devOtp: otp } : {}),
       };
     },
 

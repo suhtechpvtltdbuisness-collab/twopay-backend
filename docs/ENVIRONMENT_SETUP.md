@@ -62,3 +62,24 @@ expected.
   when Phase 2 was built; recheck before each release.
 - `svg-captcha` has had no release since 2022. Review it before launch.
 - Docker and Docker Compose files are part of Phase 7.
+
+## Demo server
+
+For frontend developers, before real suppliers and an SMS provider exist.
+
+```
+NODE_ENV=production
+DEMO_MODE=true
+SUPPLIER_PROVIDER=mock
+MONGODB_URI=mongodb+srv://.../twopaydb_demo
+DEMO_MOBILES=<10 digit test numbers, comma separated>
+DEMO_ADMIN_EMAILS=<test admin emails, comma separated>
+CORS_ALLOWED_ORIGINS=<frontend origin>
+COOKIE_SAMESITE=none
+```
+
+- Listed numbers and admins receive `devOtp` in the response. Everyone else gets 503.
+- Anyone who knows a listed number can sign in as that customer: use numbers that are not easy to guess.
+  Admins still need the CAPTCHA and password. Do not list the super admin.
+- Bookings are invented and `test-confirm` works. No money moves.
+- Seed once with `npm run seed` against the demo database.
