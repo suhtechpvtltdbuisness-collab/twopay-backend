@@ -95,7 +95,7 @@ describe('generated documentation', () => {
       (p) => `/api/v1/b2b/auth/${p}`,
     ),
     ...['send-otp', 'verify-otp', 'resend-otp', 'refresh-token', 'logout', 'me'].map((p) => `/api/v1/b2c/auth/${p}`),
-    ...['login', 'logout', 'refresh-token', 'me', 'forgot-password', 'reset-password'].map(
+    ...['login', 'logout', 'refresh-token', 'me', 'captcha', 'captcha/verify', 'verify-otp', 'forgot-password', 'reset-password'].map(
       (p) => `/api/v1/admin/auth/${p}`,
     ),
   ])('documents the specified endpoint %s', (path) => {
@@ -141,7 +141,7 @@ describe('generated documentation', () => {
   });
 
   it('protects every admin route outside the public auth endpoints', () => {
-    const open = ['login', 'logout', 'refresh-token', 'forgot-password', 'reset-password'].map(
+    const open = ['captcha', 'captcha/verify', 'login', 'verify-otp', 'logout', 'refresh-token', 'forgot-password', 'reset-password'].map(
       (p) => `/api/v1/admin/auth/${p}`,
     );
     for (const [path, methods] of Object.entries(openapi.paths)) {

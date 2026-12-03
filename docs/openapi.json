@@ -196,13 +196,281 @@
         }
       }
     },
+    "/api/v1/admin/auth/captcha": {
+      "get": {
+        "tags": [
+          "Admin Auth"
+        ],
+        "summary": "Admin Auth: new CAPTCHA",
+        "description": "Put `image` directly in an `<img src>`. Keep `captchaId` and submit it with the answer. Call again for the refresh button. Answers are not case sensitive.",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "captchaId": {
+                          "type": "string"
+                        },
+                        "image": {
+                          "type": "string"
+                        },
+                        "expiresInSeconds": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "captchaId",
+                        "image",
+                        "expiresInSeconds"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/auth/captcha/verify": {
+      "post": {
+        "tags": [
+          "Admin Auth"
+        ],
+        "summary": "Admin Auth: pre-check a CAPTCHA",
+        "description": "Optional, for inline form feedback. Login checks the CAPTCHA again.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "captchaId": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 64
+                  },
+                  "captchaAnswer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 12
+                  }
+                },
+                "required": [
+                  "captchaId",
+                  "captchaAnswer"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "captchaId": "{{adminCaptchaId}}",
+                "captchaAnswer": "type-the-answer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "valid": {
+                          "type": "boolean",
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "valid"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`INVALID_CAPTCHA`: CAPTCHA is incorrect or expired<br>`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "CAPTCHA is incorrect or expired",
+                  "error": {
+                    "code": "INVALID_CAPTCHA",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`PAYLOAD_TOO_LARGE`: Request body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Request body is too large",
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "tags": [
           "Admin Auth"
         ],
         "summary": "Admin Auth: login",
-        "description": "Admin accounts lock after fewer failures and for longer than partner accounts. Sessions are short, have no \"remember me\", and the cookie is dropped when the browser closes.",
+        "description": "Step 1 of 2. Returns no tokens: an OTP goes to the administrator's mobile, and `verify-otp` completes the sign in. A CAPTCHA works for one attempt. For \"resend OTP\", load a new CAPTCHA and call this again. `devOtp` appears only on a development server with OTP_DEV_MODE.",
         "security": [],
         "parameters": [],
         "requestBody": {
@@ -219,17 +487,280 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 128
+                  },
+                  "captchaId": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 64
+                  },
+                  "captchaAnswer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 12
                   }
                 },
                 "required": [
                   "email",
-                  "password"
+                  "password",
+                  "captchaId",
+                  "captchaAnswer"
                 ],
                 "additionalProperties": false
               },
               "example": {
                 "email": "admin@example.com",
-                "password": "your-password"
+                "password": "your-password",
+                "captchaId": "{{adminCaptchaId}}",
+                "captchaAnswer": "type-the-answer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OTP sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "expiresInSeconds": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "maskedMobile": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "devOtp": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId",
+                        "expiresInSeconds",
+                        "maskedMobile"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`INVALID_CAPTCHA`: CAPTCHA is incorrect or expired<br>`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "CAPTCHA is incorrect or expired",
+                  "error": {
+                    "code": "INVALID_CAPTCHA",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`INVALID_CREDENTIALS`: Incorrect username or password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Incorrect username or password",
+                  "error": {
+                    "code": "INVALID_CREDENTIALS",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`PAYLOAD_TOO_LARGE`: Request body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Request body is too large",
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "`ACCOUNT_LOCKED`: Too many failed attempts. Try again later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many failed attempts. Try again later",
+                  "error": {
+                    "code": "ACCOUNT_LOCKED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`OTP_LIMIT_REACHED`: OTP request limit reached<br>`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "OTP request limit reached",
+                  "error": {
+                    "code": "OTP_LIMIT_REACHED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/auth/verify-otp": {
+      "post": {
+        "tags": [
+          "Admin Auth"
+        ],
+        "summary": "Admin Auth: verify OTP and sign in",
+        "description": "Step 2 of 2. Admin accounts lock after fewer failures than partner accounts. Sessions are short, have no \"remember me\", and the cookie is dropped when the browser closes.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 64
+                  },
+                  "otp": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "otp"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "requestId": "{{adminRequestId}}",
+                "otp": "123456"
               }
             }
           }
@@ -284,6 +815,12 @@
                             "name": {
                               "type": "string"
                             },
+                            "mobile": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
                             "status": {
                               "type": "string"
                             },
@@ -307,6 +844,7 @@
                             "id",
                             "email",
                             "name",
+                            "mobile",
                             "status",
                             "role",
                             "permissions",
@@ -339,7 +877,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
+            "description": "`INVALID_OTP`: The OTP is incorrect or no longer valid<br>`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
             "content": {
               "application/json": {
                 "schema": {
@@ -347,27 +885,9 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Validation failed",
+                  "message": "The OTP is incorrect or no longer valid",
                   "error": {
-                    "code": "VALIDATION_ERROR",
-                    "details": []
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`INVALID_CREDENTIALS`: Incorrect username or password",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "message": "Incorrect username or password",
-                  "error": {
-                    "code": "INVALID_CREDENTIALS",
+                    "code": "INVALID_OTP",
                     "details": []
                   }
                 }
@@ -410,26 +930,8 @@
               }
             }
           },
-          "423": {
-            "description": "`ACCOUNT_LOCKED`: Too many failed attempts. Try again later",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "success": false,
-                  "message": "Too many failed attempts. Try again later",
-                  "error": {
-                    "code": "ACCOUNT_LOCKED",
-                    "details": []
-                  }
-                }
-              }
-            }
-          },
           "429": {
-            "description": "`RATE_LIMITED`: Too many requests",
+            "description": "`OTP_ATTEMPTS_EXCEEDED`: Too many incorrect OTP attempts<br>`RATE_LIMITED`: Too many requests",
             "content": {
               "application/json": {
                 "schema": {
@@ -437,9 +939,9 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Too many requests",
+                  "message": "Too many incorrect OTP attempts",
                   "error": {
-                    "code": "RATE_LIMITED",
+                    "code": "OTP_ATTEMPTS_EXCEEDED",
                     "details": []
                   }
                 }
@@ -874,6 +1376,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "mobile": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "status": {
                           "type": "string"
                         },
@@ -897,6 +1405,7 @@
                         "id",
                         "email",
                         "name",
+                        "mobile",
                         "status",
                         "role",
                         "permissions",
@@ -4937,6 +5446,12 @@
                           "name": {
                             "type": "string"
                           },
+                          "mobile": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "status": {
                             "type": "string"
                           },
@@ -4960,6 +5475,7 @@
                           "id",
                           "email",
                           "name",
+                          "mobile",
                           "status",
                           "role",
                           "permissions",
@@ -5103,6 +5619,10 @@
                     "minLength": 2,
                     "maxLength": 100
                   },
+                  "mobile": {
+                    "type": "string",
+                    "pattern": "^[6-9]\\d{9}$"
+                  },
                   "password": {
                     "type": "string",
                     "minLength": 12,
@@ -5124,6 +5644,7 @@
                 "required": [
                   "email",
                   "name",
+                  "mobile",
                   "password",
                   "roleId"
                 ],
@@ -5132,6 +5653,7 @@
               "example": {
                 "email": "staff@example.com",
                 "name": "Staff Member",
+                "mobile": "9876500000",
                 "password": "a-long-initial-passphrase-1",
                 "roleId": "0123456789abcdef01234567"
               }
@@ -5170,6 +5692,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "mobile": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "status": {
                           "type": "string"
                         },
@@ -5193,6 +5721,7 @@
                         "id",
                         "email",
                         "name",
+                        "mobile",
                         "status",
                         "role",
                         "permissions",
@@ -5398,6 +5927,10 @@
                     "minLength": 2,
                     "maxLength": 100
                   },
+                  "mobile": {
+                    "type": "string",
+                    "pattern": "^[6-9]\\d{9}$"
+                  },
                   "roleId": {
                     "type": "string",
                     "pattern": "^[a-f\\d]{24}$"
@@ -5450,6 +5983,12 @@
                         "name": {
                           "type": "string"
                         },
+                        "mobile": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "status": {
                           "type": "string"
                         },
@@ -5473,6 +6012,7 @@
                         "id",
                         "email",
                         "name",
+                        "mobile",
                         "status",
                         "role",
                         "permissions",

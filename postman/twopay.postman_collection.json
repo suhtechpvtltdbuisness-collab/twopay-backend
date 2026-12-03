@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TwoPay-like Platform API",
-    "description": "REST API for the B2B partner, B2C customer and admin applications.\n\n**Setup**\n1. Open the collection's *Variables* tab.\n2. Set `baseUrl` to the API server (default http://localhost:4000).\n3. Set `adminEmail`/`adminPassword` and `partnerUsername`/`partnerPassword` (ask the backend developer).\n\n**Signing in**\n- Admin: run *Admin Auth: login*.\n- Partner: run *B2B Auth: new CAPTCHA*, read the image, put the text in `b2bCaptchaAnswer`, then run *B2B Auth: login*.\n- Customer: run *B2C Auth: send OTP*, then *verify OTP and sign in*. On a development server with OTP_DEV_MODE the OTP is filled in for you; otherwise set `b2cOtp`.\n\nTokens and record ids are saved to variables automatically. For ids, run the matching *List* request first.\n\n**Browsers differ from Postman:** a browser receives the refresh token as an httpOnly cookie, not in the body.",
+    "description": "REST API for the B2B partner, B2C customer and admin applications.\n\n**Setup**\n1. Open the collection's *Variables* tab.\n2. Set `baseUrl` to the API server (default http://localhost:4000).\n3. Set `adminEmail`/`adminPassword` and `partnerUsername`/`partnerPassword` (ask the backend developer).\n\n**Signing in**\n- Admin: run *Admin Auth: new CAPTCHA*, read the image in the *Visualize* tab, put the text in `adminCaptchaAnswer`, run *Admin Auth: login*, then *verify OTP and sign in*. On a development server with OTP_DEV_MODE the OTP is filled in for you; otherwise set `adminOtp`.\n- Partner: run *B2B Auth: new CAPTCHA*, read the image, put the text in `b2bCaptchaAnswer`, then run *B2B Auth: login*.\n- Customer: run *B2C Auth: send OTP*, then *verify OTP and sign in*. On a development server with OTP_DEV_MODE the OTP is filled in for you; otherwise set `b2cOtp`.\n\nTokens and record ids are saved to variables automatically. For ids, run the matching *List* request first.\n\n**Browsers differ from Postman:** a browser receives the refresh token as an httpOnly cookie, not in the body.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,8 +10,20 @@
       "value": "http://localhost:4000"
     },
     {
+      "key": "adminCaptchaAnswer",
+      "value": ""
+    },
+    {
+      "key": "adminCaptchaId",
+      "value": ""
+    },
+    {
       "key": "adminEmail",
       "value": "admin@example.com"
+    },
+    {
+      "key": "adminOtp",
+      "value": ""
     },
     {
       "key": "adminPassword",
@@ -19,6 +31,10 @@
     },
     {
       "key": "adminRefreshToken",
+      "value": ""
+    },
+    {
+      "key": "adminRequestId",
       "value": ""
     },
     {
@@ -79,6 +95,10 @@
     },
     {
       "key": "flightQuoteId",
+      "value": ""
+    },
+    {
+      "key": "image",
       "value": ""
     },
     {
@@ -154,7 +174,144 @@
           "name": "Admin Auth",
           "item": [
             {
+              "name": "Admin Auth: new CAPTCHA",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const adminCaptchaId = data.captchaId;",
+                      "  if (adminCaptchaId) pm.collectionVariables.set('adminCaptchaId', adminCaptchaId);",
+                      "}",
+                      "pm.visualizer.set('<img src=\"{{image}}\" style=\"width:220px\">', pm.response.json().data);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "description": "Put `image` directly in an `<img src>`. Keep `captchaId` and submit it with the answer. Call again for the refresh button. Answers are not case sensitive.\n\n**Authentication:** none\n\n**Errors**\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/auth/captcha",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "auth",
+                    "captcha"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Admin Auth: pre-check a CAPTCHA",
+              "request": {
+                "method": "POST",
+                "description": "Optional, for inline form feedback. Login checks the CAPTCHA again.\n\n**Authentication:** none\n\n**Errors**\n- 400: `INVALID_CAPTCHA`: CAPTCHA is incorrect or expired; `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"captchaId\": \"{{adminCaptchaId}}\",\n  \"captchaAnswer\": \"{{adminCaptchaAnswer}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/auth/captcha/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "auth",
+                    "captcha",
+                    "verify"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Admin Auth: login",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const adminRequestId = data.requestId;",
+                      "  if (adminRequestId) pm.collectionVariables.set('adminRequestId', adminRequestId);",
+                      "  const adminOtp = data.devOtp;",
+                      "  if (adminOtp) pm.collectionVariables.set('adminOtp', adminOtp);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "description": "Step 1 of 2. Returns no tokens: an OTP goes to the administrator's mobile, and `verify-otp` completes the sign in. A CAPTCHA works for one attempt. For \"resend OTP\", load a new CAPTCHA and call this again. `devOtp` appears only on a development server with OTP_DEV_MODE.\n\n**Authentication:** none\n\n**Errors**\n- 400: `INVALID_CAPTCHA`: CAPTCHA is incorrect or expired; `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `INVALID_CREDENTIALS`: Incorrect username or password\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 423: `ACCOUNT_LOCKED`: Too many failed attempts. Try again later\n- 429: `OTP_LIMIT_REACHED`: OTP request limit reached; `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\",\n  \"captchaId\": \"{{adminCaptchaId}}\",\n  \"captchaAnswer\": \"{{adminCaptchaAnswer}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "auth",
+                    "login"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Admin Auth: verify OTP and sign in",
               "event": [
                 {
                   "listen": "test",
@@ -174,7 +331,7 @@
               ],
               "request": {
                 "method": "POST",
-                "description": "Admin accounts lock after fewer failures and for longer than partner accounts. Sessions are short, have no \"remember me\", and the cookie is dropped when the browser closes.\n\n**Authentication:** none\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `INVALID_CREDENTIALS`: Incorrect username or password\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 423: `ACCOUNT_LOCKED`: Too many failed attempts. Try again later\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "description": "Step 2 of 2. Admin accounts lock after fewer failures than partner accounts. Sessions are short, have no \"remember me\", and the cookie is dropped when the browser closes.\n\n**Authentication:** none\n\n**Errors**\n- 400: `INVALID_OTP`: The OTP is incorrect or no longer valid; `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `OTP_ATTEMPTS_EXCEEDED`: Too many incorrect OTP attempts; `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
                 "auth": {
                   "type": "noauth"
                 },
@@ -186,7 +343,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+                  "raw": "{\n  \"requestId\": \"{{adminRequestId}}\",\n  \"otp\": \"{{adminOtp}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -194,7 +351,7 @@
                   }
                 },
                 "url": {
-                  "raw": "{{baseUrl}}/api/v1/admin/auth/login",
+                  "raw": "{{baseUrl}}/api/v1/admin/auth/verify-otp",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -203,7 +360,7 @@
                     "v1",
                     "admin",
                     "auth",
-                    "login"
+                    "verify-otp"
                   ]
                 }
               },
@@ -719,7 +876,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"{{newStaffEmail}}\",\n  \"name\": \"Staff Member\",\n  \"password\": \"a-long-initial-passphrase-1\",\n  \"roleId\": \"{{adminRoleId}}\"\n}",
+                  "raw": "{\n  \"email\": \"{{newStaffEmail}}\",\n  \"name\": \"Staff Member\",\n  \"mobile\": \"9876500000\",\n  \"password\": \"a-long-initial-passphrase-1\",\n  \"roleId\": \"{{adminRoleId}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2136,7 +2293,8 @@
                       "  const data = pm.response.json().data;",
                       "  const b2bCaptchaId = data.captchaId;",
                       "  if (b2bCaptchaId) pm.collectionVariables.set('b2bCaptchaId', b2bCaptchaId);",
-                      "}"
+                      "}",
+                      "pm.visualizer.set('<img src=\"{{image}}\" style=\"width:220px\">', pm.response.json().data);"
                     ]
                   }
                 }

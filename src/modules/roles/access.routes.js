@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { adminPassword, email } from '../../common/validators/fields.js';
+import { adminPassword, email, indianMobile } from '../../common/validators/fields.js';
 import { listQuerySchema, objectId } from '../../common/validators/list-query.js';
 import { defineRoute } from '../../docs/route.js';
 import { requestMeta } from '../audit-logs/audit.service.js';
@@ -130,8 +130,8 @@ export function accessRoutes(container) {
       description:
         'Pass an admin role id from "List roles". Tell the new administrator to set their own password with "forgot password".',
       auth: auth('admins:manage'),
-      request: { body: z.strictObject({ email, name, password: adminPassword, roleId: objectId }) },
-      example: { email: 'staff@example.com', name: 'Staff Member', password: 'a-long-initial-passphrase-1', roleId: exampleId },
+      request: { body: z.strictObject({ email, name, mobile: indianMobile, password: adminPassword, roleId: objectId }) },
+      example: { email: 'staff@example.com', name: 'Staff Member', mobile: '9876500000', password: 'a-long-initial-passphrase-1', roleId: exampleId },
       success: { status: 201, message: 'Administrator created', data: adminProfile },
       errors: ['NOT_FOUND', 'DUPLICATE_RESOURCE'],
       handler: async ({ body, req }) => ({
@@ -150,7 +150,7 @@ export function accessRoutes(container) {
       request: {
         params,
         body: z
-          .strictObject({ name: name.optional(), roleId: objectId.optional(), status: z.enum(['ACTIVE', 'DISABLED']).optional() })
+          .strictObject({ name: name.optional(), mobile: indianMobile.optional(), roleId: objectId.optional(), status: z.enum(['ACTIVE', 'DISABLED']).optional() })
           .refine((v) => Object.keys(v).length > 0, 'at least one field is required'),
       },
       example: { status: 'DISABLED' },

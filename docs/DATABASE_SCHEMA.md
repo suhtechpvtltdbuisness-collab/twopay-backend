@@ -14,6 +14,7 @@ Collection: `admins`
 |---|---|---|---|
 | `email` | String | yes | unique; max length 254 |
 | `name` | String | yes | max length 100 |
+| `mobile` | String | no | max length 16 |
 | `role` | ObjectId | yes | references Role |
 | `status` | String | no | one of ACTIVE, DISABLED; default ACTIVE |
 | `createdBy` | ObjectId | no | references Admin |

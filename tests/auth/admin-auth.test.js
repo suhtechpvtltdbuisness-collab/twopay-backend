@@ -4,6 +4,9 @@ import { Admin } from '../../src/modules/admins/admin.model.js';
 import {
   ADMIN_PASSWORD,
   adminLogin,
+  adminPasswordStep,
+  lastOtp,
+  wrongOtp,
   bearer,
   buildTestApp,
   connectTestDependencies,
@@ -87,6 +90,49 @@ describe('admin login', () => {
     expect(actions).toEqual(['AUTH_LOGIN_FAILED', 'AUTH_LOGIN']);
     await expect(AuditLog.deleteMany({})).rejects.toThrow('immutable');
     await expect(AuditLog.updateOne({}, { action: 'X' })).rejects.toThrow('immutable');
+  });
+});
+
+describe('admin login captcha and OTP', () => {
+  const verify = (requestId, otp) => ctx.api().post('/api/v1/admin/auth/verify-otp').send({ requestId, otp });
+
+  it('requires the right CAPTCHA before checking the password', async () => {
+    const res = await adminPasswordStep(ctx, 'root@example.com', ADMIN_PASSWORD, { captchaAnswer: 'wrong1' });
+    expect(res.body.error.code).toBe('INVALID_CAPTCHA');
+    expect(ctx.outbox.sms).toHaveLength(0);
+  });
+
+  it('gives no tokens for the password alone and texts the code to the admin', async () => {
+    const res = await adminPasswordStep(ctx);
+    expect(res.body.data).not.toHaveProperty('accessToken');
+    expect(res.body.data).not.toHaveProperty('devOtp');
+    expect(res.body.data.maskedMobile).toBe('******0009');
+    expect(ctx.outbox.sms.at(-1).to).toBe('+919800000009');
+    expect(await Session.countDocuments()).toBe(0);
+  });
+
+  it('accepts a code once', async () => {
+    const { requestId } = (await adminPasswordStep(ctx)).body.data;
+    const otp = lastOtp(ctx);
+    await verify(requestId, otp).expect(200);
+    await verify(requestId, otp).expect(400);
+  });
+
+  it('discards the code after too many wrong guesses', async () => {
+    const { requestId } = (await adminPasswordStep(ctx)).body.data;
+    const otp = lastOtp(ctx);
+    for (let i = 0; i < 4; i += 1) await verify(requestId, wrongOtp(otp)).expect(400);
+    await verify(requestId, wrongOtp(otp)).expect(429);
+    await verify(requestId, otp).expect(400);
+  });
+
+  it('only completes the newest login, and not a disabled account', async () => {
+    const old = (await adminPasswordStep(ctx)).body.data.requestId;
+    const oldOtp = lastOtp(ctx);
+    const { requestId } = (await adminPasswordStep(ctx)).body.data;
+    await verify(old, oldOtp).expect(400);
+    await Admin.updateOne({}, { status: 'DISABLED' });
+    await verify(requestId, lastOtp(ctx)).expect(403);
   });
 });
 

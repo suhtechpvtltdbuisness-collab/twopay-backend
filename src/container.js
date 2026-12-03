@@ -4,6 +4,7 @@ import { createSupplier } from './integrations/suppliers/index.js';
 import { createRateLimiter } from './common/middleware/security.js';
 import { createStore } from './database/store.js';
 import { createAuditService } from './modules/audit-logs/audit.service.js';
+import { createAdminOtpService } from './modules/auth/admin-otp.service.js';
 import { createAuthGuards } from './modules/auth/authenticate.js';
 import { createCustomerAuthService } from './modules/auth/customer-auth.service.js';
 import { createLoginAttempts } from './modules/auth/login-attempts.js';
@@ -52,6 +53,7 @@ export function createContainer({ env, logger, store = createStore(), overrides 
     tokens,
     sessions,
     otp,
+    adminOtp: createAdminOtpService({ env, logger, store, sms }),
     delivery: createTokenDelivery(env),
     guards: createAuthGuards({ tokens, sessions }),
     captcha: createCaptchaService({ env, store, generator: overrides.captchaGenerator }),

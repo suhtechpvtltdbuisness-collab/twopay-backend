@@ -80,6 +80,115 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 | 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
 
+## Admin Auth: new CAPTCHA
+
+`GET /api/v1/admin/auth/captcha`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+- **Notes:** Put `image` directly in an `<img src>`. Keep `captchaId` and submit it with the answer. Call again for the refresh button. Answers are not case sensitive.
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "captchaId": {
+      "type": "string"
+    },
+    "image": {
+      "type": "string"
+    },
+    "expiresInSeconds": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "captchaId",
+    "image",
+    "expiresInSeconds"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Admin Auth: pre-check a CAPTCHA
+
+`POST /api/v1/admin/auth/captcha/verify`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Optional, for inline form feedback. Login checks the CAPTCHA again.
+
+**Example request body**
+
+```json
+{
+  "captchaId": "{{adminCaptchaId}}",
+  "captchaAnswer": "type-the-answer"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "captchaId": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 64
+    },
+    "captchaAnswer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12
+    }
+  },
+  "required": [
+    "captchaId",
+    "captchaAnswer"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "valid": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "required": [
+    "valid"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `INVALID_CAPTCHA`: CAPTCHA is incorrect or expired<br>`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
 ## Admin Auth: login
 
 `POST /api/v1/admin/auth/login`
@@ -87,14 +196,16 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** none
 - **Required permission:** none
 - **Headers:** `Content-Type: application/json`; `X-Request-Id` (optional)
-- **Notes:** Admin accounts lock after fewer failures and for longer than partner accounts. Sessions are short, have no "remember me", and the cookie is dropped when the browser closes.
+- **Notes:** Step 1 of 2. Returns no tokens: an OTP goes to the administrator's mobile, and `verify-otp` completes the sign in. A CAPTCHA works for one attempt. For "resend OTP", load a new CAPTCHA and call this again. `devOtp` appears only on a development server with OTP_DEV_MODE.
 
 **Example request body**
 
 ```json
 {
   "email": "admin@example.com",
-  "password": "your-password"
+  "password": "your-password",
+  "captchaId": "{{adminCaptchaId}}",
+  "captchaAnswer": "type-the-answer"
 }
 ```
 
@@ -111,11 +222,109 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "type": "string",
       "minLength": 1,
       "maxLength": 128
+    },
+    "captchaId": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 64
+    },
+    "captchaAnswer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12
     }
   },
   "required": [
     "email",
-    "password"
+    "password",
+    "captchaId",
+    "captchaAnswer"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string"
+    },
+    "expiresInSeconds": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "maskedMobile": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "devOtp": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requestId",
+    "expiresInSeconds",
+    "maskedMobile"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `INVALID_CAPTCHA`: CAPTCHA is incorrect or expired<br>`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `INVALID_CREDENTIALS`: Incorrect username or password |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 423 | `ACCOUNT_LOCKED`: Too many failed attempts. Try again later |
+| 429 | `OTP_LIMIT_REACHED`: OTP request limit reached<br>`RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Admin Auth: verify OTP and sign in
+
+`POST /api/v1/admin/auth/verify-otp`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Step 2 of 2. Admin accounts lock after fewer failures than partner accounts. Sessions are short, have no "remember me", and the cookie is dropped when the browser closes.
+
+**Example request body**
+
+```json
+{
+  "requestId": "{{adminRequestId}}",
+  "otp": "123456"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 64
+    },
+    "otp": {
+      "type": "string",
+      "pattern": "^\\d{6}$"
+    }
+  },
+  "required": [
+    "requestId",
+    "otp"
   ],
   "additionalProperties": false
 }
@@ -154,6 +363,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
         "name": {
           "type": "string"
         },
+        "mobile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "status": {
           "type": "string"
         },
@@ -177,6 +392,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
         "id",
         "email",
         "name",
+        "mobile",
         "status",
         "role",
         "permissions",
@@ -197,12 +413,10 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 
 | Error status | Codes |
 |---|---|
-| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
-| 401 | `INVALID_CREDENTIALS`: Incorrect username or password |
+| 400 | `INVALID_OTP`: The OTP is incorrect or no longer valid<br>`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
 | 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
-| 423 | `ACCOUNT_LOCKED`: Too many failed attempts. Try again later |
-| 429 | `RATE_LIMITED`: Too many requests |
+| 429 | `OTP_ATTEMPTS_EXCEEDED`: Too many incorrect OTP attempts<br>`RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 
 ## Admin Auth: refresh tokens
@@ -350,6 +564,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "name": {
       "type": "string"
     },
+    "mobile": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "status": {
       "type": "string"
     },
@@ -373,6 +593,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id",
     "email",
     "name",
+    "mobile",
     "status",
     "role",
     "permissions",
@@ -1976,6 +2197,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "name": {
         "type": "string"
       },
+      "mobile": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "status": {
         "type": "string"
       },
@@ -1999,6 +2226,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "id",
       "email",
       "name",
+      "mobile",
       "status",
       "role",
       "permissions",
@@ -2032,6 +2260,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 {
   "email": "staff@example.com",
   "name": "Staff Member",
+  "mobile": "9876500000",
   "password": "a-long-initial-passphrase-1",
   "roleId": "0123456789abcdef01234567"
 }
@@ -2050,6 +2279,10 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "type": "string",
       "minLength": 2,
       "maxLength": 100
+    },
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
     },
     "password": {
       "type": "string",
@@ -2072,6 +2305,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   "required": [
     "email",
     "name",
+    "mobile",
     "password",
     "roleId"
   ],
@@ -2093,6 +2327,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     },
     "name": {
       "type": "string"
+    },
+    "mobile": {
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "status": {
       "type": "string"
@@ -2117,6 +2357,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id",
     "email",
     "name",
+    "mobile",
     "status",
     "role",
     "permissions",
@@ -2169,6 +2410,10 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "minLength": 2,
       "maxLength": 100
     },
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
+    },
     "roleId": {
       "type": "string",
       "pattern": "^[a-f\\d]{24}$"
@@ -2200,6 +2445,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "name": {
       "type": "string"
     },
+    "mobile": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "status": {
       "type": "string"
     },
@@ -2223,6 +2474,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id",
     "email",
     "name",
+    "mobile",
     "status",
     "role",
     "permissions",

@@ -18,8 +18,9 @@ export function createPasswordAuthService({ env, logger, store, sessions, attemp
     return { ttlSeconds: durationSeconds(ttl), persistent: rememberMe };
   }
 
-  return {
-    async login(audience, { identifier, password, rememberMe = false }, meta) {
+  const service = {
+    /** Checks the credentials only; no session is created. */
+    async authenticate(audience, { identifier, password }, meta) {
       const { model } = ACCOUNT_TYPES[audience];
       const actorType = audience.toUpperCase();
       await attempts.register(audience, identifier);
@@ -33,6 +34,12 @@ export function createPasswordAuthService({ env, logger, store, sessions, attemp
       // Status is revealed only to someone who knows the password.
       const account = await loadActiveAccount(audience, found.id);
       await attempts.clear(audience, identifier);
+      return account;
+    },
+
+    async startSession(audience, account, { rememberMe = false } = {}, meta) {
+      const { model } = ACCOUNT_TYPES[audience];
+      const actorType = audience.toUpperCase();
       await model.updateOne({ _id: account._id }, { lastLoginAt: new Date() });
 
       const tokens = await sessions.create({
@@ -43,6 +50,11 @@ export function createPasswordAuthService({ env, logger, store, sessions, attemp
       });
       await audit.recordSafe({ actorType, actorId: account._id, action: 'AUTH_LOGIN', ...meta });
       return { account, tokens };
+    },
+
+    async login(audience, credentials, meta) {
+      const account = await service.authenticate(audience, credentials, meta);
+      return service.startSession(audience, account, credentials, meta);
     },
 
     /** Behaves identically whether or not the account exists. */
@@ -105,4 +117,5 @@ export function createPasswordAuthService({ env, logger, store, sessions, attemp
       });
     },
   };
+  return service;
 }

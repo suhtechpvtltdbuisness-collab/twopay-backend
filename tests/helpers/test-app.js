@@ -67,6 +67,7 @@ export async function createAdmin({ email = 'root@example.com', role = 'SUPER_AD
   return Admin.create({
     email,
     name: 'Test Admin',
+    mobile: '+919800000009',
     role: found._id,
     status,
     passwordHash: await hashPassword(ADMIN_PASSWORD),
@@ -89,8 +90,33 @@ export async function createPartner({ username = 'agency.one', status = 'ACTIVE'
   });
 }
 
-export const adminLogin = (ctx, email = 'root@example.com', password = ADMIN_PASSWORD) =>
-  ctx.api().post('/api/v1/admin/auth/login').send({ email, password });
+/** Both login steps. Resolves with the first failing response, or the signed-in one. */
+export function adminLogin(ctx, email = 'root@example.com', password = ADMIN_PASSWORD) {
+  const run = async () => {
+    const first = await adminPasswordStep(ctx, email, password);
+    if (first.status !== 200) return first;
+    return ctx
+      .api()
+      .post('/api/v1/admin/auth/verify-otp')
+      .send({ requestId: first.body.data.requestId, otp: lastOtp(ctx) });
+  };
+  const result = run();
+  result.expect = (status) =>
+    result.then((res) => {
+      if (res.status !== status) throw new Error(`expected ${status}, got ${res.status}: ${JSON.stringify(res.body)}`);
+      return res;
+    });
+  return result;
+}
+
+export async function adminPasswordStep(ctx, email = 'root@example.com', password = ADMIN_PASSWORD, extra = {}) {
+  const captcha = await ctx.api().get('/api/v1/admin/auth/captcha');
+  if (captcha.status !== 200) return captcha;
+  return ctx
+    .api()
+    .post('/api/v1/admin/auth/login')
+    .send({ email, password, captchaId: captcha.body.data.captchaId, captchaAnswer: CAPTCHA_TEXT, ...extra });
+}
 
 export async function newCaptcha(ctx) {
   const res = await ctx.api().get('/api/v1/b2b/auth/captcha').expect(200);

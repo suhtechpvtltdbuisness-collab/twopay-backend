@@ -5,6 +5,8 @@ const adminSchema = new mongoose.Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 254 },
     name: { type: String, required: true, trim: true, maxlength: 100 },
+    // E.164. Receives the login OTP.
+    mobile: { type: String, trim: true, maxlength: 16 },
     role: { type: mongoose.Schema.Types.ObjectId, ref: 'Role', required: true },
     status: { type: String, enum: ['ACTIVE', 'DISABLED'], default: 'ACTIVE' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' },

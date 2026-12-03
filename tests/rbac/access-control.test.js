@@ -34,6 +34,7 @@ const loginAs = async (email) => bearer(await adminLogin(ctx, email).expect(200)
 const newAdmin = async (email, role) => ({
   email,
   name: 'New Person',
+  mobile: '9876500000',
   password: ADMIN_PASSWORD,
   roleId: await roleId(role),
 });
@@ -150,7 +151,7 @@ describe('seeding', () => {
   it('is idempotent and never changes an existing super admin', async () => {
     await seedAccessControl();
     expect(await Role.countDocuments()).toBe(3);
-    const first = await seedSuperAdmin({ email: 'owner@example.com' });
+    const first = await seedSuperAdmin({ email: 'owner@example.com', mobile: '9876500001' });
     expect(first.generatedPassword).toBeDefined();
     const second = await seedSuperAdmin({ email: 'owner@example.com', password: 'another-password-123' });
     expect(second.created).toBe(false);

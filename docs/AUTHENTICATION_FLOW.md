@@ -86,8 +86,16 @@ On `SESSION_REVOKED`, `INVALID_TOKEN` or `ACCOUNT_DISABLED`, discard tokens and 
 
 ## Admin
 
-`POST /admin/auth/login` `{ email, password }`. Stricter than B2B: 3 failures lock for 30
-minutes, passwords need 12 characters, sessions last 8 hours.
+Two steps. Tokens are issued only after the second one.
+
+1. `GET /admin/auth/captcha`, then `POST /admin/auth/login` `{ email, password, captchaId, captchaAnswer }`.
+   Returns `{ requestId, expiresInSeconds, maskedMobile }` and texts a 6 digit OTP to the
+   administrator's mobile. On a development server with `OTP_DEV_MODE` it also returns `devOtp`.
+2. `POST /admin/auth/verify-otp` `{ requestId, otp }` returns the tokens and profile.
+
+To resend, load a new CAPTCHA and call login again; only the newest code works. Stricter than B2B:
+3 password failures lock for 30 minutes, passwords need 12 characters, sessions last 8 hours.
+Outside development an administrator needs a mobile number and an SMS provider to sign in.
 
 ## Password reset (admin and B2B)
 

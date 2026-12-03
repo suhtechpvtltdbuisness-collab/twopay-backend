@@ -1,5 +1,5 @@
 import { randomToken } from '../common/utils/crypto.js';
-import { adminPassword, email as emailSchema } from '../common/validators/fields.js';
+import { adminPassword, email as emailSchema, indianMobile } from '../common/validators/fields.js';
 import { Admin } from '../modules/admins/admin.model.js';
 import { Partner } from '../modules/partners/partner.model.js';
 import { Permission } from '../modules/roles/permission.model.js';
@@ -23,14 +23,20 @@ export async function seedAccessControl() {
 }
 
 /** Creates the first super admin. An existing account is never modified. */
-export async function seedSuperAdmin({ email, password }) {
+export async function seedSuperAdmin({ email, password, mobile }) {
   const address = emailSchema.parse(email);
   if (await Admin.exists({ email: address })) return { created: false, email: address };
 
   const chosen = password || `${randomToken(18)}a1`;
   adminPassword.parse(chosen);
   const role = await Role.findOne({ name: 'SUPER_ADMIN' });
-  await Admin.create({ email: address, name: 'Super Admin', role: role._id, passwordHash: await hashPassword(chosen) });
+  await Admin.create({
+    email: address,
+    name: 'Super Admin',
+    mobile: mobile ? indianMobile.parse(mobile) : undefined,
+    role: role._id,
+    passwordHash: await hashPassword(chosen),
+  });
   return { created: true, email: address, generatedPassword: password ? undefined : chosen };
 }
 

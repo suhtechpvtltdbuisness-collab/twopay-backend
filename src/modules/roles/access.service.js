@@ -88,11 +88,11 @@ export function createAccessService({ audit, sessions }) {
       });
     },
 
-    async createAdmin(actor, { email, name, password, roleId }, meta) {
+    async createAdmin(actor, { email, name, mobile, password, roleId }, meta) {
       const role = await adminRole(roleId);
       assertHoldsAll(actor, role.permissions.map((p) => p.key));
       const passwordHash = await hashPassword(password);
-      const admin = new Admin({ email, name, passwordHash, role: role._id, createdBy: actor.account._id });
+      const admin = new Admin({ email, name, mobile, passwordHash, role: role._id, createdBy: actor.account._id });
       await mongoose.connection.transaction(async (session) => {
         await admin.save({ session });
         await audit.record(adminEntry(actor, meta, 'ADMIN_CREATED', 'Admin', admin._id, { role: role.name }), { session });
@@ -100,7 +100,7 @@ export function createAccessService({ audit, sessions }) {
       return admin.populate(ROLE_WITH_PERMISSIONS);
     },
 
-    async updateAdmin(actor, adminId, { name, roleId, status }, meta) {
+    async updateAdmin(actor, adminId, { name, mobile, roleId, status }, meta) {
       if (String(actor.account._id) === adminId && (roleId || status)) {
         throw new AppError('FORBIDDEN', { message: 'You cannot change your own role or status' });
       }
@@ -110,6 +110,7 @@ export function createAccessService({ audit, sessions }) {
 
       const changes = {};
       if (name !== undefined) changes.name = name;
+      if (mobile !== undefined) changes.mobile = mobile;
       if (status !== undefined) changes.status = status;
       if (roleId) {
         const role = await adminRole(roleId);

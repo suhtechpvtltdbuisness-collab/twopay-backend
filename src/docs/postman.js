@@ -11,7 +11,7 @@ const INTRO = `REST API for the B2B partner, B2C customer and admin applications
 3. Set \`adminEmail\`/\`adminPassword\` and \`partnerUsername\`/\`partnerPassword\` (ask the backend developer).
 
 **Signing in**
-- Admin: run *Admin Auth: login*.
+- Admin: run *Admin Auth: new CAPTCHA*, read the image in the *Visualize* tab, put the text in \`adminCaptchaAnswer\`, run *Admin Auth: login*, then *verify OTP and sign in*. On a development server with OTP_DEV_MODE the OTP is filled in for you; otherwise set \`adminOtp\`.
 - Partner: run *B2B Auth: new CAPTCHA*, read the image, put the text in \`b2bCaptchaAnswer\`, then run *B2B Auth: login*.
 - Customer: run *B2C Auth: send OTP*, then *verify OTP and sign in*. On a development server with OTP_DEV_MODE the OTP is filled in for you; otherwise set \`b2cOtp\`.
 
@@ -46,7 +46,13 @@ const PATH_ID = {
 
 /** Request bodies and queries that use variables in place of the documented example values. */
 const BODY_VARIABLES = {
-  'post /admin/auth/login': { email: '{{adminEmail}}', password: '{{adminPassword}}' },
+  'post /admin/auth/captcha/verify': { captchaAnswer: '{{adminCaptchaAnswer}}' },
+  'post /admin/auth/login': {
+    email: '{{adminEmail}}',
+    password: '{{adminPassword}}',
+    captchaAnswer: '{{adminCaptchaAnswer}}',
+  },
+  'post /admin/auth/verify-otp': { otp: '{{adminOtp}}' },
   'post /admin/auth/forgot-password': { email: '{{adminEmail}}' },
   'post /admin/auth/reset-password': { token: '{{resetToken}}' },
   'post /b2b/auth/captcha/verify': { captchaAnswer: '{{b2bCaptchaAnswer}}' },
@@ -83,7 +89,9 @@ const authSaves = (audience) => ({
   [`${audience}RefreshToken`]: 'data.refreshToken',
 });
 const SAVES = {
-  'post /admin/auth/login': authSaves('admin'),
+  'get /admin/auth/captcha': { adminCaptchaId: 'data.captchaId' },
+  'post /admin/auth/login': { adminRequestId: 'data.requestId', adminOtp: 'data.devOtp' },
+  'post /admin/auth/verify-otp': authSaves('admin'),
   'post /admin/auth/refresh-token': authSaves('admin'),
   'post /b2b/auth/login': authSaves('b2b'),
   'post /b2b/auth/refresh-token': authSaves('b2b'),
@@ -131,7 +139,7 @@ const AUTH_ORDER = [
   'logout',
 ];
 
-const saveScript = (saves) => [
+const saveScript = (saves, extra = []) => [
   {
     listen: 'test',
     script: {
@@ -144,9 +152,15 @@ const saveScript = (saves) => [
           `  if (${name}) pm.collectionVariables.set('${name}', ${name});`,
         ]),
         '}',
+        ...extra,
       ],
     },
   },
+];
+
+/** Shows the CAPTCHA image in the response's Visualize tab. */
+const SHOW_CAPTCHA = [
+  "pm.visualizer.set('<img src=\"{{image}}\" style=\"width:220px\">', pm.response.json().data);",
 ];
 
 function describe(route, operation) {
@@ -220,7 +234,7 @@ export function buildPostmanCollection(routes, openapi, baseUrl) {
     const request = buildRequest(route, operation);
     const item = {
       name: route.summary,
-      ...(SAVES[key] ? { event: saveScript(SAVES[key]) } : {}),
+      ...(SAVES[key] ? { event: saveScript(SAVES[key], route.path.endsWith('/auth/captcha') ? SHOW_CAPTCHA : []) } : {}),
       request,
       response: [],
     };

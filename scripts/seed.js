@@ -31,6 +31,7 @@ try {
       await seedSuperAdmin({
         email: process.env.SEED_SUPERADMIN_EMAIL,
         password: process.env.SEED_SUPERADMIN_PASSWORD,
+        mobile: process.env.SEED_SUPERADMIN_MOBILE,
       }),
     );
   } else {
