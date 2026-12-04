@@ -55,6 +55,13 @@ export function orderRoutes(container) {
       }),
     }),
 
+    route('delete', '/b2c/orders/:id/offer', 'Remove the coupon', {
+      request: { params },
+      success: { message: 'Offer removed', data: orderView },
+      errors: ['NOT_FOUND', 'INVALID_STATUS_TRANSITION'],
+      handler: async ({ params: { id }, req }) => ({ data: toOrder(await orders.removeOffer(me(req), id)) }),
+    }),
+
     route('post', '/b2c/orders/:id/test-confirm', 'TEST ONLY: confirm without payment', {
       description:
         'Stands in for the payment gateway, which is not integrated yet. Works only with the mock supplier outside production. Do not build the final UI on it.',

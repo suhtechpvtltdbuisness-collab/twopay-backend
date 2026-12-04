@@ -11884,6 +11884,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "offerCode": {
                           "type": [
                             "string",
@@ -11958,6 +11963,7 @@
                         "amountPaise",
                         "discountPaise",
                         "payablePaise",
+                        "totalPaise",
                         "offerCode",
                         "details",
                         "travelAt",
@@ -12785,6 +12791,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "offerCode": {
                           "type": [
                             "string",
@@ -12859,6 +12870,7 @@
                         "amountPaise",
                         "discountPaise",
                         "payablePaise",
+                        "totalPaise",
                         "offerCode",
                         "details",
                         "travelAt",
@@ -13442,6 +13454,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "offerCode": {
                           "type": [
                             "string",
@@ -13516,6 +13533,7 @@
                         "amountPaise",
                         "discountPaise",
                         "payablePaise",
+                        "totalPaise",
                         "offerCode",
                         "details",
                         "travelAt",
@@ -14277,6 +14295,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "offerCode": {
                           "type": [
                             "string",
@@ -14351,6 +14374,7 @@
                         "amountPaise",
                         "discountPaise",
                         "payablePaise",
+                        "totalPaise",
                         "offerCode",
                         "details",
                         "travelAt",
@@ -14695,6 +14719,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "totalPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "offerCode": {
                             "type": [
                               "string",
@@ -14769,6 +14798,7 @@
                           "amountPaise",
                           "discountPaise",
                           "payablePaise",
+                          "totalPaise",
                           "offerCode",
                           "details",
                           "travelAt",
@@ -14962,6 +14992,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "offerCode": {
                           "type": [
                             "string",
@@ -15036,6 +15071,7 @@
                         "amountPaise",
                         "discountPaise",
                         "payablePaise",
+                        "totalPaise",
                         "offerCode",
                         "details",
                         "travelAt",
@@ -15269,6 +15305,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "offerCode": {
                           "type": [
                             "string",
@@ -15343,6 +15384,7 @@
                         "amountPaise",
                         "discountPaise",
                         "payablePaise",
+                        "totalPaise",
                         "offerCode",
                         "details",
                         "travelAt",
@@ -15516,13 +15558,12 @@
         }
       }
     },
-    "/api/v1/b2c/orders/{id}/test-confirm": {
-      "post": {
+    "/api/v1/b2c/orders/{id}/offer": {
+      "delete": {
         "tags": [
           "B2C My Account"
         ],
-        "summary": "TEST ONLY: confirm without payment",
-        "description": "Stands in for the payment gateway, which is not integrated yet. Works only with the mock supplier outside production. Do not build the final UI on it.",
+        "summary": "Remove the coupon",
         "security": [
           {
             "b2cAuth": []
@@ -15541,7 +15582,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Order confirmed (test)",
+            "description": "Offer removed",
             "content": {
               "application/json": {
                 "schema": {
@@ -15585,6 +15626,11 @@
                           "maximum": 9007199254740991
                         },
                         "payablePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "totalPaise": {
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
@@ -15663,6 +15709,315 @@
                         "amountPaise",
                         "discountPaise",
                         "payablePaise",
+                        "totalPaise",
+                        "offerCode",
+                        "details",
+                        "travelAt",
+                        "providerReference",
+                        "isMock",
+                        "expiresAt",
+                        "refund",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`INVALID_STATUS_TRANSITION`: This action is not allowed in the current status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This action is not allowed in the current status",
+                  "error": {
+                    "code": "INVALID_STATUS_TRANSITION",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/orders/{id}/test-confirm": {
+      "post": {
+        "tags": [
+          "B2C My Account"
+        ],
+        "summary": "TEST ONLY: confirm without payment",
+        "description": "Stands in for the payment gateway, which is not integrated yet. Works only with the mock supplier outside production. Do not build the final UI on it.",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order confirmed (test)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "amountPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "discountPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "payablePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "offerCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "details": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        "travelAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "providerReference": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isMock": {
+                          "type": "boolean"
+                        },
+                        "expiresAt": {
+                          "type": "string"
+                        },
+                        "refund": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "feePaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "amountPaise",
+                                "feePaise",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "type",
+                        "status",
+                        "amountPaise",
+                        "discountPaise",
+                        "payablePaise",
+                        "totalPaise",
                         "offerCode",
                         "details",
                         "travelAt",
@@ -16115,6 +16470,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "offerCode": {
                           "type": [
                             "string",
@@ -16189,6 +16549,7 @@
                         "amountPaise",
                         "discountPaise",
                         "payablePaise",
+                        "totalPaise",
                         "offerCode",
                         "details",
                         "travelAt",
@@ -17068,6 +17429,11 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
+                          "totalPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
                           "offerCode": {
                             "type": [
                               "string",
@@ -17142,6 +17508,7 @@
                           "amountPaise",
                           "discountPaise",
                           "payablePaise",
+                          "totalPaise",
                           "offerCode",
                           "details",
                           "travelAt",
@@ -17335,6 +17702,11 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
                         "offerCode": {
                           "type": [
                             "string",
@@ -17409,6 +17781,7 @@
                         "amountPaise",
                         "discountPaise",
                         "payablePaise",
+                        "totalPaise",
                         "offerCode",
                         "details",
                         "travelAt",

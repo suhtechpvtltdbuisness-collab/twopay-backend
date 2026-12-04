@@ -5083,6 +5083,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "totalPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "offerCode": {
       "type": [
         "string",
@@ -5157,6 +5162,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "amountPaise",
     "discountPaise",
     "payablePaise",
+    "totalPaise",
     "offerCode",
     "details",
     "travelAt",
@@ -5467,6 +5473,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "totalPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "offerCode": {
       "type": [
         "string",
@@ -5541,6 +5552,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "amountPaise",
     "discountPaise",
     "payablePaise",
+    "totalPaise",
     "offerCode",
     "details",
     "travelAt",
@@ -5737,6 +5749,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "totalPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "offerCode": {
       "type": [
         "string",
@@ -5811,6 +5828,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "amountPaise",
     "discountPaise",
     "payablePaise",
+    "totalPaise",
     "offerCode",
     "details",
     "travelAt",
@@ -6053,6 +6071,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "totalPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "offerCode": {
       "type": [
         "string",
@@ -6127,6 +6150,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "amountPaise",
     "discountPaise",
     "payablePaise",
+    "totalPaise",
     "offerCode",
     "details",
     "travelAt",
@@ -6207,6 +6231,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
       },
+      "totalPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
       "offerCode": {
         "type": [
           "string",
@@ -6281,6 +6310,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "amountPaise",
       "discountPaise",
       "payablePaise",
+      "totalPaise",
       "offerCode",
       "details",
       "travelAt",
@@ -6345,6 +6375,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "maximum": 9007199254740991
     },
     "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "totalPaise": {
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
@@ -6423,6 +6458,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "amountPaise",
     "discountPaise",
     "payablePaise",
+    "totalPaise",
     "offerCode",
     "details",
     "travelAt",
@@ -6517,6 +6553,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "totalPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "offerCode": {
       "type": [
         "string",
@@ -6591,6 +6632,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "amountPaise",
     "discountPaise",
     "payablePaise",
+    "totalPaise",
     "offerCode",
     "details",
     "travelAt",
@@ -6612,6 +6654,154 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 404 | `NOT_FOUND`: Resource not found |
 | 409 | `OFFER_NOT_APPLICABLE`: This offer cannot be applied<br>`INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
 | 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Remove the coupon
+
+`DELETE /api/v1/b2c/orders/{id}/offer`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "totalPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "totalPaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 
@@ -6661,6 +6851,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "totalPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "offerCode": {
       "type": [
         "string",
@@ -6735,6 +6930,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "amountPaise",
     "discountPaise",
     "payablePaise",
+    "totalPaise",
     "offerCode",
     "details",
     "travelAt",
@@ -6852,6 +7048,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "totalPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "offerCode": {
       "type": [
         "string",
@@ -6926,6 +7127,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "amountPaise",
     "discountPaise",
     "payablePaise",
+    "totalPaise",
     "offerCode",
     "details",
     "travelAt",
@@ -7172,6 +7374,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
       },
+      "totalPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
       "offerCode": {
         "type": [
           "string",
@@ -7246,6 +7453,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "amountPaise",
       "discountPaise",
       "payablePaise",
+      "totalPaise",
       "offerCode",
       "details",
       "travelAt",
@@ -7309,6 +7517,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "maximum": 9007199254740991
     },
     "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "totalPaise": {
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
@@ -7387,6 +7600,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "amountPaise",
     "discountPaise",
     "payablePaise",
+    "totalPaise",
     "offerCode",
     "details",
     "travelAt",

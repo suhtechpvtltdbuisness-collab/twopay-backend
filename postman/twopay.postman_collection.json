@@ -3934,6 +3934,45 @@
               "response": []
             },
             {
+              "name": "Remove the coupon",
+              "request": {
+                "method": "DELETE",
+                "description": "**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/orders/:id/offer",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "orders",
+                    ":id",
+                    "offer"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{orderId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
               "name": "TEST ONLY: confirm without payment",
               "request": {
                 "method": "POST",

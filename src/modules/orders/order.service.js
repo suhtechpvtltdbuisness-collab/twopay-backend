@@ -23,6 +23,16 @@ export function createOrderService({ env, store, supplier }) {
     return order;
   }
 
+  /** The price of an order may change only while it can still be paid. */
+  const payable = (customerId, id) => ({
+    _id: id,
+    customer: customerId,
+    status: 'PENDING_PAYMENT',
+    expiresAt: mongoose.trusted({ $gt: new Date() }),
+  });
+  const canReprice = (order) => order.status === 'PENDING_PAYMENT' && order.expiresAt > new Date();
+  const notRepriceable = () => wrongStatus('Offers can be changed only on an unpaid order that has not expired');
+
   const seatsOf = (order) => (order.type === 'BUS' ? order.details.passengers.map((p) => p.seat) : []);
 
   async function releaseSeats(order) {
@@ -137,7 +147,7 @@ export function createOrderService({ env, store, supplier }) {
 
     async applyOffer(customerId, id, code) {
       const order = await getOwn(customerId, id);
-      if (order.status !== 'PENDING_PAYMENT') throw wrongStatus('Offers apply only before payment');
+      if (!canReprice(order)) throw notRepriceable();
       const offer = await Offer.findOne({ code, active: true });
       const usable =
         offer &&
@@ -148,12 +158,24 @@ export function createOrderService({ env, store, supplier }) {
       const raw = offer.discountType === 'FLAT' ? offer.value : Math.floor((order.amountPaise * offer.value) / 100);
       const discountPaise = Math.min(raw, offer.maxDiscountPaise ?? raw, order.amountPaise);
       const updated = await Order.findOneAndUpdate(
-        { _id: id, customer: customerId, status: 'PENDING_PAYMENT' },
+        payable(customerId, id),
         { offerCode: offer.code, discountPaise },
         { returnDocument: 'after' },
       );
-      if (!updated) throw wrongStatus('Offers apply only before payment');
+      if (!updated) throw notRepriceable();
       return updated;
+    },
+
+    /** Restores the full price. Safe to repeat. */
+    async removeOffer(customerId, id) {
+      const updated = await Order.findOneAndUpdate(
+        payable(customerId, id),
+        { $set: { discountPaise: 0 }, $unset: { offerCode: 1 } },
+        { returnDocument: 'after' },
+      );
+      if (updated) return updated;
+      await getOwn(customerId, id);
+      throw notRepriceable();
     },
 
     listOwn(customerId, { type, view, ...query }) {

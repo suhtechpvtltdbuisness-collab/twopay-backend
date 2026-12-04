@@ -8,6 +8,7 @@ export const orderView = z.object({
   amountPaise: z.number().int(),
   discountPaise: z.number().int(),
   payablePaise: z.number().int(),
+  totalPaise: z.number().int(),
   offerCode: z.string().nullable(),
   details: z.record(z.string(), z.unknown()),
   travelAt: z.string().nullable(),
@@ -26,6 +27,8 @@ export const toOrder = (o) => ({
   amountPaise: o.amountPaise,
   discountPaise: o.discountPaise,
   payablePaise: o.amountPaise - o.discountPaise,
+  // Same value. The B2C site shows `totalPaise`, and otherwise falls back to the undiscounted amount.
+  totalPaise: o.amountPaise - o.discountPaise,
   offerCode: o.offerCode ?? null,
   details: o.details,
   travelAt: o.travelAt?.toISOString() ?? null,
