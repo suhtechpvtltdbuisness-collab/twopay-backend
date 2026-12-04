@@ -110,4 +110,57 @@ describe('coupons', () => {
     await apply(id, 'SAVE').expect(404);
     await remove(id).expect(404);
   });
+
+  describe('while booking', () => {
+    const recharge = (offerCode) =>
+      post('/b2c/recharge/orders', { mobile: '9876543210', operatorId: 'airtel', planId: 'p299', offerCode });
+    const preview = (body) => post('/b2c/offers/preview', body);
+    const person = { name: 'Ravi Kumar', age: 30, gender: 'MALE' };
+    const contact = { mobile: '9876543210', email: 'ravi@example.com' };
+    const search = async (path) =>
+      (await ctx.api().get(`/api/v1/b2c/${path}&date=2099-01-01`).expect(200)).body.data[0];
+
+    it('previews the discount without creating an order', async () => {
+      await offer('SAVE');
+      const res = await preview({ service: 'RECHARGE', code: 'save', planId: 'p299' }).expect(200);
+      expect(res.body.data).toMatchObject({ amountPaise: 29900, discountPaise: 2000, totalPaise: 27900 });
+      expect(await Order.countDocuments()).toBe(0);
+    });
+
+    it('creates the order already discounted, or not at all', async () => {
+      await offer('SAVE');
+      expect((await recharge('save').expect(201)).body.data).toMatchObject({ offerCode: 'SAVE', totalPaise: 27900 });
+      await recharge('NOPE').expect(409);
+      expect(await Order.countDocuments()).toBe(1);
+    });
+
+    it('keeps a flight quote after a bad code, and discounts every traveller total', async () => {
+      await offer('FLY', { service: 'FLIGHT', discountType: 'PERCENT', value: 10 });
+      const { quoteId, farePaise } = await search('flights/search?from=DEL&to=BOM');
+      const checked = await preview({ service: 'FLIGHT', code: 'FLY', quoteId, travellers: 2 }).expect(200);
+      const body = { quoteId, travellers: [person, person], contact };
+      await post('/b2c/flights/bookings', { ...body, offerCode: 'NOPE' }).expect(409);
+      const booked = await post('/b2c/flights/bookings', { ...body, offerCode: 'FLY' }).expect(201);
+      expect(booked.body.data.totalPaise).toBe(farePaise * 2 - Math.floor(farePaise * 0.2));
+      expect(booked.body.data.totalPaise).toBe(checked.body.data.totalPaise);
+    });
+
+    it('works for buses and bills', async () => {
+      await offer('BUS', { service: 'BUS' });
+      await offer('BILL', { service: 'BILL' });
+      const trip = await search('buses/search?from=Delhi&to=Jaipur');
+      const bus = await post('/b2c/buses/bookings', {
+        quoteId: trip.quoteId,
+        boardingPoint: trip.boardingPoints[0],
+        droppingPoint: trip.droppingPoints[0],
+        passengers: [{ ...person, seat: 'L7' }],
+        contact,
+        offerCode: 'BUS',
+      }).expect(201);
+      expect(bus.body.data.discountPaise).toBe(2000);
+      const bill = await post('/b2c/bills/fetch', { billerId: 'mock-electricity', consumerNumber: '102345678' });
+      const paid = await post('/b2c/bills/orders', { quoteId: bill.body.data.quoteId, offerCode: 'BILL' }).expect(201);
+      expect(paid.body.data.discountPaise).toBe(2000);
+    });
+  });
 });

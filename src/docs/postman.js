@@ -68,6 +68,7 @@ const BODY_VARIABLES = {
   'post /b2c/flights/bookings': { quoteId: '{{flightQuoteId}}' },
   'post /b2c/buses/bookings': { quoteId: '{{busQuoteId}}' },
   'post /b2c/bills/orders': { quoteId: '{{billQuoteId}}' },
+  'post /b2c/offers/preview': { quoteId: '{{flightQuoteId}}' },
   'post /b2b/partner-inquiries': { email: '{{inquiryEmail}}', mobile: '{{inquiryMobile}}' },
   'post /admin/admins': { email: '{{newStaffEmail}}', roleId: '{{adminRoleId}}' },
   'patch /admin/partners/:id/assignment': { adminId: '{{staffAdminId}}' },

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { AppError } from '../../common/errors/app-error.js';
 import { defineRoute } from '../../docs/route.js';
-import { orderView, quoteId, toOrder } from '../orders/order.schema.js';
+import { OFFER_NOTE, offerCode, orderView, quoteId, toOrder } from '../orders/order.schema.js';
 
 const TAG = 'B2C Bills';
 const biller = z.object({ id: z.string(), category: z.string(), name: z.string(), idLabel: z.string() });
@@ -65,17 +65,22 @@ export function billRoutes({ orders, supplier }) {
       path: '/b2c/bills/orders',
       tag: TAG,
       summary: 'Pay a fetched bill',
-      description: 'Creates an order awaiting payment. The receipt is `GET /b2c/orders/:id`.',
+      description: `Creates an order awaiting payment. The receipt is \`GET /b2c/orders/:id\`. ${OFFER_NOTE}`,
       auth: { audience: 'b2c' },
-      request: { body: z.strictObject({ quoteId }) },
+      request: { body: z.strictObject({ quoteId, offerCode: offerCode.optional() }) },
       example: { quoteId: 'from-fetch' },
       success: { status: 201, message: 'Bill order created', data: orderView },
-      errors: ['QUOTE_EXPIRED', 'SERVICE_UNAVAILABLE'],
+      errors: ['QUOTE_EXPIRED', 'OFFER_NOT_APPLICABLE', 'SERVICE_UNAVAILABLE'],
       handler: async ({ body, req }) => {
+        const quoted = await orders.readQuote('BILL', body.quoteId);
+        const offer = body.offerCode
+          ? await orders.priceOffer('BILL', quoted.amountPaise, body.offerCode)
+          : undefined;
         const bill = await orders.takeQuote('BILL', body.quoteId);
         const order = await orders.create(req.auth.account._id, {
           type: 'BILL',
           amountPaise: bill.amountPaise,
+          offer,
           details: bill,
         });
         return { data: toOrder(order) };

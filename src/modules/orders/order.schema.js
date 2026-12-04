@@ -49,6 +49,9 @@ export const traveller = {
   age: z.number().int().min(0).max(120),
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']),
 };
+export const offerCode = z.string().trim().toUpperCase().min(3).max(20);
+export const OFFER_NOTE =
+  'Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.';
 export const contact = z.strictObject({
   mobile: z.string().regex(/^[6-9]\d{9}$/, 'must be a 10 digit Indian mobile number'),
   email: z.email().max(254),

@@ -4954,7 +4954,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
-- **Notes:** Creates an order awaiting payment. The price comes from the quote.
+- **Notes:** Creates an order awaiting payment. The price comes from the quote. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.
 
 **Example request body**
 
@@ -5039,6 +5039,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
         "email"
       ],
       "additionalProperties": false
+    },
+    "offerCode": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 20
     }
   },
   "required": [
@@ -5181,6 +5186,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 409 | `OFFER_NOT_APPLICABLE`: This offer cannot be applied |
 | 410 | `QUOTE_EXPIRED`: This price is no longer available |
 | 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
 | 429 | `RATE_LIMITED`: Too many requests |
@@ -5326,7 +5332,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
-- **Notes:** Holds the seats for 15 minutes and creates an order awaiting payment.
+- **Notes:** Holds the seats for 15 minutes and creates an order awaiting payment. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.
 
 **Example request body**
 
@@ -5427,6 +5433,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
         "email"
       ],
       "additionalProperties": false
+    },
+    "offerCode": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 20
     }
   },
   "required": [
@@ -5571,7 +5582,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
-| 409 | `SEAT_UNAVAILABLE`: The seat is not available |
+| 409 | `SEAT_UNAVAILABLE`: The seat is not available<br>`OFFER_NOT_APPLICABLE`: This offer cannot be applied |
 | 410 | `QUOTE_EXPIRED`: This price is no longer available |
 | 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
 | 429 | `RATE_LIMITED`: Too many requests |
@@ -5675,7 +5686,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
-- **Notes:** Creates an order awaiting payment. Check its status with `GET /b2c/orders/:id`.
+- **Notes:** Creates an order awaiting payment. Check its status with `GET /b2c/orders/:id`. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.
 
 **Example request body**
 
@@ -5705,6 +5716,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "planId": {
       "type": "string",
       "maxLength": 30
+    },
+    "offerCode": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 20
     }
   },
   "required": [
@@ -5848,6 +5864,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
 | 404 | `NOT_FOUND`: Resource not found |
+| 409 | `OFFER_NOT_APPLICABLE`: This offer cannot be applied |
 | 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
@@ -6009,7 +6026,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
-- **Notes:** Creates an order awaiting payment. The receipt is `GET /b2c/orders/:id`.
+- **Notes:** Creates an order awaiting payment. The receipt is `GET /b2c/orders/:id`. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.
 
 **Example request body**
 
@@ -6029,6 +6046,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "type": "string",
       "minLength": 8,
       "maxLength": 40
+    },
+    "offerCode": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 20
     }
   },
   "required": [
@@ -6169,6 +6191,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 409 | `OFFER_NOT_APPLICABLE`: This offer cannot be applied |
 | 410 | `QUOTE_EXPIRED`: This price is no longer available |
 | 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
 | 429 | `RATE_LIMITED`: Too many requests |
@@ -7702,6 +7725,204 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 400 | `VALIDATION_ERROR`: Validation failed |
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Check a coupon before booking
+
+`POST /api/v1/b2c/offers/preview`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** For the "Apply" button on the booking screen. Nothing is created or used up. Then send the same code as `offerCode` when booking.
+
+**Example request body**
+
+```json
+{
+  "service": "FLIGHT",
+  "code": "FLY500",
+  "quoteId": "from-search",
+  "travellers": 1
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string",
+          "const": "FLIGHT"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "quoteId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40
+        },
+        "travellers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        }
+      },
+      "required": [
+        "service",
+        "code",
+        "quoteId",
+        "travellers"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string",
+          "const": "BUS"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "quoteId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40
+        },
+        "seats": {
+          "minItems": 1,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4
+          }
+        }
+      },
+      "required": [
+        "service",
+        "code",
+        "quoteId",
+        "seats"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string",
+          "const": "RECHARGE"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "planId": {
+          "type": "string",
+          "maxLength": 30
+        }
+      },
+      "required": [
+        "service",
+        "code",
+        "planId"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "service": {
+          "type": "string",
+          "const": "BILL"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "quoteId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "service",
+        "code",
+        "quoteId"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "offerCode": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "totalPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "offerCode",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "totalPaise"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `OFFER_NOT_APPLICABLE`: This offer cannot be applied |
+| 410 | `QUOTE_EXPIRED`: This price is no longer available |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
 
 ## List offers
 

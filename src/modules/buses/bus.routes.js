@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AppError } from '../../common/errors/app-error.js';
 import { placeName } from '../../common/validators/fields.js';
 import { defineRoute } from '../../docs/route.js';
-import { contact, orderView, quoteId, toOrder, traveller, travelDate } from '../orders/order.schema.js';
+import { contact, OFFER_NOTE, offerCode, orderView, quoteId, toOrder, traveller, travelDate } from '../orders/order.schema.js';
 
 const TAG = 'B2C Buses';
 const bus = z.looseObject({ quoteId: z.string(), tripId: z.string(), operator: z.string(), farePaise: z.number() });
@@ -60,7 +60,7 @@ export function busRoutes({ orders, supplier }) {
       path: '/b2c/buses/bookings',
       tag: TAG,
       summary: 'Hold seats and book',
-      description: 'Holds the seats for 15 minutes and creates an order awaiting payment.',
+      description: `Holds the seats for 15 minutes and creates an order awaiting payment. ${OFFER_NOTE}`,
       auth: { audience: 'b2c' },
       request: {
         body: z.strictObject({
@@ -73,6 +73,7 @@ export function busRoutes({ orders, supplier }) {
             .max(6)
             .refine((list) => new Set(list.map((p) => p.seat)).size === list.length, 'seats must be different'),
           contact,
+          offerCode: offerCode.optional(),
         }),
       },
       example: {
@@ -83,7 +84,7 @@ export function busRoutes({ orders, supplier }) {
         contact: { mobile: '9876543210', email: 'ravi@example.com' },
       },
       success: { status: 201, message: 'Seats held', data: orderView },
-      errors: ['QUOTE_EXPIRED', 'SEAT_UNAVAILABLE', 'SERVICE_UNAVAILABLE'],
+      errors: ['QUOTE_EXPIRED', 'SEAT_UNAVAILABLE', 'OFFER_NOT_APPLICABLE', 'SERVICE_UNAVAILABLE'],
       handler: async ({ body, req }) => {
         const trip = await orders.readQuote('BUS', body.quoteId);
         const fares = new Map(supplier().seats().map((s) => [s.number, s.farePaise]));
@@ -92,13 +93,16 @@ export function busRoutes({ orders, supplier }) {
         if (!trip.boardingPoints.includes(body.boardingPoint)) throw invalid('boardingPoint', 'is not on this bus');
         if (!trip.droppingPoints.includes(body.droppingPoint)) throw invalid('droppingPoint', 'is not on this bus');
         if (body.passengers.some((p) => !fares.has(p.seat))) throw invalid('passengers', 'unknown seat number');
-        const { quoteId: id, ...booking } = body;
+        const { quoteId: id, offerCode: code, ...booking } = body;
+        const amountPaise = body.passengers.reduce((sum, p) => sum + fares.get(p.seat), 0);
+        const offer = code ? await orders.priceOffer('BUS', amountPaise, code) : undefined;
         await orders.takeQuote('BUS', id);
         let order;
         try {
           order = await orders.create(req.auth.account._id, {
             type: 'BUS',
-            amountPaise: body.passengers.reduce((sum, p) => sum + fares.get(p.seat), 0),
+            amountPaise,
+            offer,
             travelAt: new Date(trip.departureAt),
             details: { ...trip, ...booking },
             seats: body.passengers.map((p) => p.seat),

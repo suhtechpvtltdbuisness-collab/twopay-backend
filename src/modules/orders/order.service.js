@@ -33,6 +33,19 @@ export function createOrderService({ env, store, supplier }) {
   const canReprice = (order) => order.status === 'PENDING_PAYMENT' && order.expiresAt > new Date();
   const notRepriceable = () => wrongStatus('Offers can be changed only on an unpaid order that has not expired');
 
+  /** The one place a coupon is checked and priced, before or after the order exists. */
+  async function priceOffer(type, amountPaise, code) {
+    const offer = await Offer.findOne({ code, active: true });
+    const usable =
+      offer &&
+      offer.service === type &&
+      amountPaise >= offer.minAmountPaise &&
+      (!offer.validTill || offer.validTill > new Date());
+    if (!usable) throw new AppError('OFFER_NOT_APPLICABLE');
+    const raw = offer.discountType === 'FLAT' ? offer.value : Math.floor((amountPaise * offer.value) / 100);
+    return { offerCode: offer.code, discountPaise: Math.min(raw, offer.maxDiscountPaise ?? raw, amountPaise) };
+  }
+
   const seatsOf = (order) => (order.type === 'BUS' ? order.details.passengers.map((p) => p.seat) : []);
 
   async function releaseSeats(order) {
@@ -53,6 +66,7 @@ export function createOrderService({ env, store, supplier }) {
 
   return {
     getOwn,
+    priceOffer,
 
     /** Remembers a priced item on the server. Clients send back only its id, never a price. */
     async quote(type, item) {
@@ -77,7 +91,7 @@ export function createOrderService({ env, store, supplier }) {
     /** Gives a quote back when the order could not be created, so the user can pick another seat. */
     restoreQuote: (type, quoteId, item) => store.set(quoteKey(type, quoteId), item, QUOTE_TTL),
 
-    async create(customerId, { type, amountPaise, details, travelAt, seats = [] }) {
+    async create(customerId, { type, amountPaise, details, travelAt, seats = [], offer = {} }) {
       const _id = new mongoose.Types.ObjectId();
       const held = [];
       try {
@@ -94,6 +108,7 @@ export function createOrderService({ env, store, supplier }) {
           customer: customerId,
           type,
           amountPaise,
+          ...offer,
           details,
           travelAt,
           isMock: supplier().isMock,
@@ -148,18 +163,10 @@ export function createOrderService({ env, store, supplier }) {
     async applyOffer(customerId, id, code) {
       const order = await getOwn(customerId, id);
       if (!canReprice(order)) throw notRepriceable();
-      const offer = await Offer.findOne({ code, active: true });
-      const usable =
-        offer &&
-        offer.service === order.type &&
-        order.amountPaise >= offer.minAmountPaise &&
-        (!offer.validTill || offer.validTill > new Date());
-      if (!usable) throw new AppError('OFFER_NOT_APPLICABLE');
-      const raw = offer.discountType === 'FLAT' ? offer.value : Math.floor((order.amountPaise * offer.value) / 100);
-      const discountPaise = Math.min(raw, offer.maxDiscountPaise ?? raw, order.amountPaise);
+      const priced = await priceOffer(order.type, order.amountPaise, code);
       const updated = await Order.findOneAndUpdate(
         payable(customerId, id),
-        { offerCode: offer.code, discountPaise },
+        priced,
         { returnDocument: 'after' },
       );
       if (!updated) throw notRepriceable();

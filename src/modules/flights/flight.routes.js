@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { defineRoute } from '../../docs/route.js';
-import { contact, orderView, quoteId, toOrder, traveller, travelDate } from '../orders/order.schema.js';
+import { contact, OFFER_NOTE, offerCode, orderView, quoteId, toOrder, traveller, travelDate } from '../orders/order.schema.js';
 
 const TAG = 'B2C Flights';
 const code = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, 'must be a 3 letter airport code');
@@ -60,10 +60,15 @@ export function flightRoutes({ orders, supplier }) {
       path: '/b2c/flights/bookings',
       tag: TAG,
       summary: 'Book a flight',
-      description: 'Creates an order awaiting payment. The price comes from the quote.',
+      description: `Creates an order awaiting payment. The price comes from the quote. ${OFFER_NOTE}`,
       auth: { audience: 'b2c' },
       request: {
-        body: z.strictObject({ quoteId, travellers: z.array(z.strictObject(traveller)).min(1).max(9), contact }),
+        body: z.strictObject({
+          quoteId,
+          travellers: z.array(z.strictObject(traveller)).min(1).max(9),
+          contact,
+          offerCode: offerCode.optional(),
+        }),
       },
       example: {
         quoteId: 'from-search',
@@ -71,12 +76,17 @@ export function flightRoutes({ orders, supplier }) {
         contact: { mobile: '9876543210', email: 'ravi@example.com' },
       },
       success: { status: 201, message: 'Booking created', data: orderView },
-      errors: ['QUOTE_EXPIRED', ...ERRORS],
+      errors: ['QUOTE_EXPIRED', 'OFFER_NOT_APPLICABLE', ...ERRORS],
       handler: async ({ body, req }) => {
+        const quoted = await orders.readQuote('FLIGHT', body.quoteId);
+        const amountPaise = quoted.farePaise * body.travellers.length;
+        // Priced before the quote is used up.
+        const offer = body.offerCode ? await orders.priceOffer('FLIGHT', amountPaise, body.offerCode) : undefined;
         const item = await orders.takeQuote('FLIGHT', body.quoteId);
         const order = await orders.create(req.auth.account._id, {
           type: 'FLIGHT',
-          amountPaise: item.farePaise * body.travellers.length,
+          amountPaise,
+          offer,
           travelAt: new Date(item.departureAt),
           details: { ...item, travellers: body.travellers, contact: body.contact },
         });

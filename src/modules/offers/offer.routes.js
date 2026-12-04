@@ -6,6 +6,7 @@ import { listQuerySchema, objectId } from '../../common/validators/list-query.js
 import { defineRoute } from '../../docs/route.js';
 import { adminEntry, requestMeta } from '../audit-logs/audit.service.js';
 import { ORDER_TYPES } from '../orders/order.model.js';
+import { offerCode, quoteId } from '../orders/order.schema.js';
 import { Offer } from './offer.model.js';
 
 const fields = {
@@ -29,6 +30,23 @@ const view = z.object({
   validTill: z.string().nullable(),
   active: z.boolean(),
 });
+// The client says what is being bought; the server works out the price.
+const previewBody = z.discriminatedUnion('service', [
+  z.strictObject({
+    service: z.literal('FLIGHT'),
+    code: offerCode,
+    quoteId,
+    travellers: z.number().int().min(1).max(9),
+  }),
+  z.strictObject({
+    service: z.literal('BUS'),
+    code: offerCode,
+    quoteId,
+    seats: z.array(z.string().max(4)).min(1).max(6),
+  }),
+  z.strictObject({ service: z.literal('RECHARGE'), code: offerCode, planId: z.string().max(30) }),
+  z.strictObject({ service: z.literal('BILL'), code: offerCode, quoteId }),
+]);
 const toOffer = (o) => ({
   id: String(o._id),
   code: o.code,
@@ -42,7 +60,25 @@ const toOffer = (o) => ({
   active: o.active,
 });
 
-export function offerRoutes({ audit }) {
+export function offerRoutes({ audit, orders, supplier }) {
+  const invalid = (field, message) =>
+    new AppError('VALIDATION_ERROR', { details: [{ field: `body.${field}`, message }] });
+
+  async function amountFor(body) {
+    if (body.service === 'RECHARGE') {
+      const plan = supplier().plans().find((p) => p.id === body.planId);
+      if (!plan) throw new AppError('NOT_FOUND', { message: 'Plan not found' });
+      return plan.amountPaise;
+    }
+    const quoted = await orders.readQuote(body.service, body.quoteId);
+    if (body.service === 'BILL') return quoted.amountPaise;
+    if (body.service === 'FLIGHT') return quoted.farePaise * body.travellers;
+    const fares = new Map(supplier().seats().map((s) => [s.number, s.farePaise]));
+    if (new Set(body.seats).size !== body.seats.length) throw invalid('seats', 'seats must be different');
+    if (body.seats.some((seat) => !fares.has(seat))) throw invalid('seats', 'unknown seat number');
+    return body.seats.reduce((sum, seat) => sum + fares.get(seat), 0);
+  }
+
   const auth = { audience: 'admin', permission: 'offers:manage' };
 
   return [
@@ -61,6 +97,35 @@ export function offerRoutes({ audit }) {
           .sort({ createdAt: -1 })
           .limit(100);
         return { data: offers.filter((o) => !o.validTill || o.validTill > new Date()).map(toOffer) };
+      },
+    }),
+
+    defineRoute({
+      method: 'post',
+      path: '/b2c/offers/preview',
+      tag: 'B2C Offers',
+      summary: 'Check a coupon before booking',
+      description:
+        'For the "Apply" button on the booking screen. Nothing is created or used up. Then send the same code as `offerCode` when booking.',
+      auth: { audience: 'b2c' },
+      request: { body: previewBody },
+      example: { service: 'FLIGHT', code: 'FLY500', quoteId: 'from-search', travellers: 1 },
+      success: {
+        message: 'Offer can be applied',
+        data: z.object({
+          offerCode: z.string(),
+          amountPaise: z.number().int(),
+          discountPaise: z.number().int(),
+          payablePaise: z.number().int(),
+          totalPaise: z.number().int(),
+        }),
+      },
+      errors: ['NOT_FOUND', 'QUOTE_EXPIRED', 'OFFER_NOT_APPLICABLE', 'SERVICE_UNAVAILABLE'],
+      handler: async ({ body }) => {
+        const amountPaise = await amountFor(body);
+        const priced = await orders.priceOffer(body.service, amountPaise, body.code);
+        const payablePaise = amountPaise - priced.discountPaise;
+        return { data: { ...priced, amountPaise, payablePaise, totalPaise: payablePaise } };
       },
     }),
 

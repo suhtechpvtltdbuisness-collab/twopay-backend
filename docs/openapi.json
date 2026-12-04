@@ -11736,7 +11736,7 @@
           "B2C Flights"
         ],
         "summary": "Book a flight",
-        "description": "Creates an order awaiting payment. The price comes from the quote.",
+        "description": "Creates an order awaiting payment. The price comes from the quote. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.",
         "security": [
           {
             "b2cAuth": []
@@ -11808,6 +11808,11 @@
                       "email"
                     ],
                     "additionalProperties": false
+                  },
+                  "offerCode": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 20
                   }
                 },
                 "required": [
@@ -12038,6 +12043,24 @@
                   "message": "This account is not active",
                   "error": {
                     "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFER_NOT_APPLICABLE`: This offer cannot be applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This offer cannot be applied",
+                  "error": {
+                    "code": "OFFER_NOT_APPLICABLE",
                     "details": []
                   }
                 }
@@ -12625,7 +12648,7 @@
           "B2C Buses"
         ],
         "summary": "Hold seats and book",
-        "description": "Holds the seats for 15 minutes and creates an order awaiting payment.",
+        "description": "Holds the seats for 15 minutes and creates an order awaiting payment. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.",
         "security": [
           {
             "b2cAuth": []
@@ -12710,6 +12733,11 @@
                       "email"
                     ],
                     "additionalProperties": false
+                  },
+                  "offerCode": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 20
                   }
                 },
                 "required": [
@@ -12952,7 +12980,7 @@
             }
           },
           "409": {
-            "description": "`SEAT_UNAVAILABLE`: The seat is not available",
+            "description": "`SEAT_UNAVAILABLE`: The seat is not available<br>`OFFER_NOT_APPLICABLE`: This offer cannot be applied",
             "content": {
               "application/json": {
                 "schema": {
@@ -13361,7 +13389,7 @@
           "B2C Recharge"
         ],
         "summary": "Create a recharge",
-        "description": "Creates an order awaiting payment. Check its status with `GET /b2c/orders/:id`.",
+        "description": "Creates an order awaiting payment. Check its status with `GET /b2c/orders/:id`. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.",
         "security": [
           {
             "b2cAuth": []
@@ -13387,6 +13415,11 @@
                   "planId": {
                     "type": "string",
                     "maxLength": 30
+                  },
+                  "offerCode": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 20
                   }
                 },
                 "required": [
@@ -13626,6 +13659,24 @@
                   "message": "Resource not found",
                   "error": {
                     "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFER_NOT_APPLICABLE`: This offer cannot be applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This offer cannot be applied",
+                  "error": {
+                    "code": "OFFER_NOT_APPLICABLE",
                     "details": []
                   }
                 }
@@ -14214,7 +14265,7 @@
           "B2C Bills"
         ],
         "summary": "Pay a fetched bill",
-        "description": "Creates an order awaiting payment. The receipt is `GET /b2c/orders/:id`.",
+        "description": "Creates an order awaiting payment. The receipt is `GET /b2c/orders/:id`. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.",
         "security": [
           {
             "b2cAuth": []
@@ -14232,6 +14283,11 @@
                     "type": "string",
                     "minLength": 8,
                     "maxLength": 40
+                  },
+                  "offerCode": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 20
                   }
                 },
                 "required": [
@@ -14449,6 +14505,24 @@
                   "message": "This account is not active",
                   "error": {
                     "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFER_NOT_APPLICABLE`: This offer cannot be applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This offer cannot be applied",
+                  "error": {
+                    "code": "OFFER_NOT_APPLICABLE",
                     "details": []
                   }
                 }
@@ -18082,6 +18156,405 @@
                   "message": "Something went wrong",
                   "error": {
                     "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/offers/preview": {
+      "post": {
+        "tags": [
+          "B2C Offers"
+        ],
+        "summary": "Check a coupon before booking",
+        "description": "For the \"Apply\" button on the booking screen. Nothing is created or used up. Then send the same code as `offerCode` when booking.",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "const": "FLIGHT"
+                      },
+                      "code": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 20
+                      },
+                      "quoteId": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 40
+                      },
+                      "travellers": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "code",
+                      "quoteId",
+                      "travellers"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "const": "BUS"
+                      },
+                      "code": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 20
+                      },
+                      "quoteId": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 40
+                      },
+                      "seats": {
+                        "minItems": 1,
+                        "maxItems": 6,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 4
+                        }
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "code",
+                      "quoteId",
+                      "seats"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "const": "RECHARGE"
+                      },
+                      "code": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 20
+                      },
+                      "planId": {
+                        "type": "string",
+                        "maxLength": 30
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "code",
+                      "planId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "const": "BILL"
+                      },
+                      "code": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 20
+                      },
+                      "quoteId": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 40
+                      }
+                    },
+                    "required": [
+                      "service",
+                      "code",
+                      "quoteId"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "example": {
+                "service": "FLIGHT",
+                "code": "FLY500",
+                "quoteId": "from-search",
+                "travellers": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Offer can be applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "offerCode": {
+                          "type": "string"
+                        },
+                        "amountPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "discountPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "payablePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "offerCode",
+                        "amountPaise",
+                        "discountPaise",
+                        "payablePaise",
+                        "totalPaise"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OFFER_NOT_APPLICABLE`: This offer cannot be applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This offer cannot be applied",
+                  "error": {
+                    "code": "OFFER_NOT_APPLICABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`QUOTE_EXPIRED`: This price is no longer available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This price is no longer available",
+                  "error": {
+                    "code": "QUOTE_EXPIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`PAYLOAD_TOO_LARGE`: Request body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Request body is too large",
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
                     "details": []
                   }
                 }
