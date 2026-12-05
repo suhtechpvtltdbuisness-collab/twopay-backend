@@ -31,6 +31,10 @@ const BILLERS = [
 
 const SEATS = Array.from({ length: 24 }, (_, i) => `L${i + 1}`);
 
+// Rows 1 to 5, six abreast. The first row costs extra.
+const FLIGHT_SEATS = [1, 2, 3, 4, 5].flatMap((row) => [...'ABCDEF'].map((letter) => ({ row, number: `${row}${letter}` })));
+const FRONT_ROW_EXTRA_PAISE = 50000;
+
 const time = (date, hour) => `${date}T${String(hour).padStart(2, '0')}:00:00+05:30`;
 
 export function createMockSupplier() {
@@ -43,9 +47,18 @@ export function createMockSupplier() {
     billers: () => BILLERS,
     seats: () => SEATS.map((number, i) => ({ number, farePaise: i < 6 ? 99900 : 89900 })),
 
+    /** `farePaise` is the whole price for the traveller in that seat. */
+    flightSeats: (farePaise) =>
+      FLIGHT_SEATS.map(({ row, number }) => ({
+        number,
+        farePaise: farePaise + (row === 1 ? FRONT_ROW_EXTRA_PAISE : 0),
+      })),
+
     flights({ from, to, date }) {
       return [['IndiGo', '6E 2031', 6, 489900], ['Air India', 'AI 865', 11, 562000], ['Akasa Air', 'QP 1120', 18, 451000]].map(
         ([airline, flightNumber, hour, farePaise]) => ({
+          // Stable for the same flight on the same day, so seat holds collide across searches.
+          tripId: `${flightNumber}-${from}-${to}-${date}`.replaceAll(' ', '').toLowerCase(),
           airline, flightNumber, from, to, departureAt: time(date, hour), arrivalAt: time(date, hour + 2), farePaise,
           baggage: '15 kg check-in, 7 kg cabin', refundable: true,
         }),

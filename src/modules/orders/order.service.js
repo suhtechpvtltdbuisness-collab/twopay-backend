@@ -46,7 +46,10 @@ export function createOrderService({ env, store, supplier }) {
     return { offerCode: offer.code, discountPaise: Math.min(raw, offer.maxDiscountPaise ?? raw, amountPaise) };
   }
 
-  const seatsOf = (order) => (order.type === 'BUS' ? order.details.passengers.map((p) => p.seat) : []);
+  const seatsOf = (order) => {
+    const people = { BUS: order.details.passengers, FLIGHT: order.details.travellers }[order.type] ?? [];
+    return people.map((p) => p.seat).filter(Boolean);
+  };
 
   async function releaseSeats(order) {
     for (const seat of seatsOf(order)) {

@@ -4947,6 +4947,55 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 
+## Flight seat map
+
+`GET /api/v1/b2c/flights/seats/{quoteId}`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+- **Notes:** `farePaise` is the whole price for one traveller in that seat.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `quoteId` | path | yes | `{"type":"string","minLength":8,"maxLength":40}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "number": {
+        "type": "string"
+      },
+      "farePaise": {
+        "type": "number"
+      },
+      "available": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "number",
+      "farePaise",
+      "available"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 410 | `QUOTE_EXPIRED`: This price is no longer available |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
 ## Book a flight
 
 `POST /api/v1/b2c/flights/bookings`
@@ -4954,7 +5003,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
-- **Notes:** Creates an order awaiting payment. The price comes from the quote. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.
+- **Notes:** Creates an order awaiting payment. The price comes from the quote and the chosen seats. Each traveller may have a `seat` from the seat map; seats are held for 15 minutes. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.
 
 **Example request body**
 
@@ -4965,7 +5014,8 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     {
       "name": "Ravi Kumar",
       "age": 30,
-      "gender": "MALE"
+      "gender": "MALE",
+      "seat": "2A"
     }
   ],
   "contact": {
@@ -5010,6 +5060,10 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
               "FEMALE",
               "OTHER"
             ]
+          },
+          "seat": {
+            "type": "string",
+            "pattern": "^\\d{1,2}[A-F]$"
           }
         },
         "required": [
@@ -5186,7 +5240,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
-| 409 | `OFFER_NOT_APPLICABLE`: This offer cannot be applied |
+| 409 | `SEAT_UNAVAILABLE`: The seat is not available<br>`OFFER_NOT_APPLICABLE`: This offer cannot be applied |
 | 410 | `QUOTE_EXPIRED`: This price is no longer available |
 | 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
 | 429 | `RATE_LIMITED`: Too many requests |
@@ -7772,6 +7826,15 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
           "type": "integer",
           "minimum": 1,
           "maximum": 9
+        },
+        "seats": {
+          "default": [],
+          "maxItems": 9,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\d{1,2}[A-F]$"
+          }
         }
       },
       "required": [

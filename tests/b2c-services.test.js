@@ -60,6 +60,41 @@ describe('flights, orders and cancellation', () => {
   });
 });
 
+describe('flight seats', () => {
+  it('prices, holds and releases the chosen seats', async () => {
+    const search = async () => (await get(`/b2c/flights/search?from=DEL&to=BOM&date=${date}`).expect(200)).body.data[0];
+    const first = await search();
+    const map = async (id) => (await get(`/b2c/flights/seats/${id}`).expect(200)).body.data;
+    const seat = (seats, number) => seats.find((s) => s.number === number);
+    const before = await map(first.quoteId);
+    expect(seat(before, '1A')).toEqual({ number: '1A', farePaise: first.farePaise + 50000, available: true });
+    expect(seat(before, '2A').farePaise).toBe(first.farePaise);
+
+    const person = { name: 'Ravi Kumar', age: 30, gender: 'MALE' };
+    const book = (quoteId, ...seats) =>
+      post('/b2c/flights/bookings', {
+        quoteId,
+        travellers: seats.map((s) => ({ ...person, ...(s && { seat: s }) })),
+        contact: { mobile: '9876543210', email: 'ravi@example.com' },
+      });
+    await book(first.quoteId, '2A', '2A').expect(400);
+    await book(first.quoteId, '40F').expect(400);
+    const booked = await book(first.quoteId, '1a', undefined).expect(201);
+    expect(booked.body.data.amountPaise).toBe(first.farePaise * 2 + 50000);
+
+    const second = await search();
+    expect(seat(await map(second.quoteId), '1A').available).toBe(false);
+    const clash = await book(second.quoteId, '1A').expect(409);
+    expect(clash.body.error.code).toBe('SEAT_UNAVAILABLE');
+    await book(second.quoteId, '2B').expect(201);
+
+    const id = booked.body.data.id;
+    await post(`/b2c/orders/${id}/test-confirm`, {}).expect(200);
+    await post(`/b2c/orders/${id}/cancel`, {}).expect(200);
+    expect(seat(await map((await search()).quoteId), '1A').available).toBe(true);
+  });
+});
+
 describe('bus seats', () => {
   it('does not let two customers hold one seat', async () => {
     const search = async (who) => (await get(`/b2c/buses/search?from=Delhi&to=Jaipur&date=${date}`, who)).body.data[0];

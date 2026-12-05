@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AppError } from '../../common/errors/app-error.js';
 
 export const orderView = z.object({
   id: z.string(),
@@ -52,6 +53,18 @@ export const traveller = {
 export const offerCode = z.string().trim().toUpperCase().min(3).max(20);
 export const OFFER_NOTE =
   'Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.';
+export const flightSeat = z.string().trim().toUpperCase().regex(/^\d{1,2}[A-F]$/, 'must look like 12A');
+
+/** Price of a flight booking: the chosen seat's fare, or the quoted fare for a traveller without one. */
+export function flightAmount(supplier, farePaise, travellerCount, seats) {
+  const fares = new Map(supplier.flightSeats(farePaise).map((s) => [s.number, s.farePaise]));
+  const invalid = (message) => new AppError('VALIDATION_ERROR', { details: [{ field: 'body.seat', message }] });
+  if (new Set(seats).size !== seats.length) throw invalid('seats must be different');
+  if (seats.length > travellerCount) throw invalid('more seats than travellers');
+  if (seats.some((seat) => !fares.has(seat))) throw invalid('unknown seat number');
+  const chosen = seats.reduce((sum, seat) => sum + fares.get(seat), 0);
+  return chosen + (travellerCount - seats.length) * farePaise;
+}
 export const contact = z.strictObject({
   mobile: z.string().regex(/^[6-9]\d{9}$/, 'must be a 10 digit Indian mobile number'),
   email: z.email().max(254),

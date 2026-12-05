@@ -6,7 +6,7 @@ import { listQuerySchema, objectId } from '../../common/validators/list-query.js
 import { defineRoute } from '../../docs/route.js';
 import { adminEntry, requestMeta } from '../audit-logs/audit.service.js';
 import { ORDER_TYPES } from '../orders/order.model.js';
-import { offerCode, quoteId } from '../orders/order.schema.js';
+import { flightAmount, flightSeat, offerCode, quoteId } from '../orders/order.schema.js';
 import { Offer } from './offer.model.js';
 
 const fields = {
@@ -37,6 +37,7 @@ const previewBody = z.discriminatedUnion('service', [
     code: offerCode,
     quoteId,
     travellers: z.number().int().min(1).max(9),
+    seats: z.array(flightSeat).max(9).default([]),
   }),
   z.strictObject({
     service: z.literal('BUS'),
@@ -72,7 +73,7 @@ export function offerRoutes({ audit, orders, supplier }) {
     }
     const quoted = await orders.readQuote(body.service, body.quoteId);
     if (body.service === 'BILL') return quoted.amountPaise;
-    if (body.service === 'FLIGHT') return quoted.farePaise * body.travellers;
+    if (body.service === 'FLIGHT') return flightAmount(supplier(), quoted.farePaise, body.travellers, body.seats);
     const fares = new Map(supplier().seats().map((s) => [s.number, s.farePaise]));
     if (new Set(body.seats).size !== body.seats.length) throw invalid('seats', 'seats must be different');
     if (body.seats.some((seat) => !fares.has(seat))) throw invalid('seats', 'unknown seat number');

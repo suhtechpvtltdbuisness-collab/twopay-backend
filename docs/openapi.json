@@ -11730,13 +11730,184 @@
         }
       }
     },
+    "/api/v1/b2c/flights/seats/{quoteId}": {
+      "get": {
+        "tags": [
+          "B2C Flights"
+        ],
+        "summary": "Flight seat map",
+        "description": "`farePaise` is the whole price for one traveller in that seat.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "string"
+                          },
+                          "farePaise": {
+                            "type": "number"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "farePaise",
+                          "available"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`QUOTE_EXPIRED`: This price is no longer available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This price is no longer available",
+                  "error": {
+                    "code": "QUOTE_EXPIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/b2c/flights/bookings": {
       "post": {
         "tags": [
           "B2C Flights"
         ],
         "summary": "Book a flight",
-        "description": "Creates an order awaiting payment. The price comes from the quote. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.",
+        "description": "Creates an order awaiting payment. The price comes from the quote and the chosen seats. Each traveller may have a `seat` from the seat map; seats are held for 15 minutes. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.",
         "security": [
           {
             "b2cAuth": []
@@ -11779,6 +11950,10 @@
                             "FEMALE",
                             "OTHER"
                           ]
+                        },
+                        "seat": {
+                          "type": "string",
+                          "pattern": "^\\d{1,2}[A-F]$"
                         }
                       },
                       "required": [
@@ -11828,7 +12003,8 @@
                   {
                     "name": "Ravi Kumar",
                     "age": 30,
-                    "gender": "MALE"
+                    "gender": "MALE",
+                    "seat": "2A"
                   }
                 ],
                 "contact": {
@@ -12050,7 +12226,7 @@
             }
           },
           "409": {
-            "description": "`OFFER_NOT_APPLICABLE`: This offer cannot be applied",
+            "description": "`SEAT_UNAVAILABLE`: The seat is not available<br>`OFFER_NOT_APPLICABLE`: This offer cannot be applied",
             "content": {
               "application/json": {
                 "schema": {
@@ -12058,9 +12234,9 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "This offer cannot be applied",
+                  "message": "The seat is not available",
                   "error": {
-                    "code": "OFFER_NOT_APPLICABLE",
+                    "code": "SEAT_UNAVAILABLE",
                     "details": []
                   }
                 }
@@ -18205,6 +18381,15 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 9
+                      },
+                      "seats": {
+                        "default": [],
+                        "maxItems": 9,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^\\d{1,2}[A-F]$"
+                        }
                       }
                     },
                     "required": [
