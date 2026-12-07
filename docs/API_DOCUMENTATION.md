@@ -357,6 +357,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
         "id": {
           "type": "string"
         },
+        "code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "email": {
           "type": "string"
         },
@@ -390,6 +396,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       },
       "required": [
         "id",
+        "code",
         "email",
         "name",
         "mobile",
@@ -558,6 +565,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id": {
       "type": "string"
     },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "email": {
       "type": "string"
     },
@@ -591,6 +604,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "code",
     "email",
     "name",
     "mobile",
@@ -2179,6 +2193,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
 | `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
 | `status` | query | no | `{"type":"string","enum":["ACTIVE","DISABLED"]}` |
+| `roleId` | query | no | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
 
 **200 success: `data` schema**
 
@@ -2190,6 +2205,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "properties": {
       "id": {
         "type": "string"
+      },
+      "code": {
+        "type": [
+          "string",
+          "null"
+        ]
       },
       "email": {
         "type": "string"
@@ -2224,6 +2245,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     },
     "required": [
       "id",
+      "code",
       "email",
       "name",
       "mobile",
@@ -2322,6 +2344,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id": {
       "type": "string"
     },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "email": {
       "type": "string"
     },
@@ -2355,6 +2383,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "code",
     "email",
     "name",
     "mobile",
@@ -2439,6 +2468,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id": {
       "type": "string"
     },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "email": {
       "type": "string"
     },
@@ -2472,6 +2507,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "code",
     "email",
     "name",
     "mobile",
@@ -3221,6 +3257,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "id": {
         "type": "string"
       },
+      "code": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "username": {
         "type": "string"
       },
@@ -3305,6 +3347,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     },
     "required": [
       "id",
+      "code",
       "username",
       "agencyName",
       "businessType",
@@ -3336,20 +3379,91 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 
-## Get a partner
+## Add a retailer
 
-`GET /api/v1/admin/partners/{id}`
+`POST /api/v1/admin/partners`
 
 - **Authentication:** Admin access token
-- **Required permission:** `partners:read`
-- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
-- **Notes:** Without `partners:all` only partners assigned to you are visible; others answer 404.
+- **Required permission:** `partners:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** The retailer is created as `PENDING_APPROVAL` and assigned to you. Approve it to send the activation email.
 
-| Parameter | In | Required | Schema |
-|---|---|---|---|
-| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+**Example request body**
 
-**200 success: `data` schema**
+```json
+{
+  "agencyName": "Lotus Retail",
+  "businessType": "TRAVEL",
+  "firstName": "Aarav",
+  "lastName": "Shah",
+  "email": "lotus@example.com",
+  "mobile": "9876512345"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "agencyName": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 150
+    },
+    "businessType": {
+      "type": "string",
+      "enum": [
+        "BANKING",
+        "TRAVEL"
+      ]
+    },
+    "firstName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "lastName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "email": {
+      "type": "string"
+    },
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
+    },
+    "state": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "city": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "pincode": {
+      "type": "string",
+      "pattern": "^[1-9]\\d{5}$"
+    }
+  },
+  "required": [
+    "agencyName",
+    "businessType",
+    "firstName",
+    "lastName",
+    "email",
+    "mobile"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
 
 ```json
 {
@@ -3357,6 +3471,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   "properties": {
     "id": {
       "type": "string"
+    },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "username": {
       "type": "string"
@@ -3442,6 +3562,211 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "code",
+    "username",
+    "agencyName",
+    "businessType",
+    "firstName",
+    "lastName",
+    "email",
+    "mobile",
+    "state",
+    "city",
+    "pincode",
+    "status",
+    "statusReason",
+    "inquiryId",
+    "assignedAdminId",
+    "approvedAt",
+    "lastLoginAt",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 409 | `DUPLICATE_RESOURCE`: Resource already exists |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Retailer counts
+
+`GET /api/v1/admin/partners/summary`
+
+- **Authentication:** Admin access token
+- **Required permission:** `partners:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Without `partners:all` only partners assigned to you are visible; others answer 404.
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "total": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "active": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "inactive": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "pendingApproval": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "newLast30Days": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "total",
+    "active",
+    "inactive",
+    "pendingApproval",
+    "newLast30Days"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Get a partner
+
+`GET /api/v1/admin/partners/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `partners:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Without `partners:all` only partners assigned to you are visible; others answer 404.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "username": {
+      "type": "string"
+    },
+    "agencyName": {
+      "type": "string"
+    },
+    "businessType": {
+      "type": "string"
+    },
+    "firstName": {
+      "type": "string"
+    },
+    "lastName": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "mobile": {
+      "type": "string"
+    },
+    "state": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "city": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pincode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "PENDING_APPROVAL",
+        "ACTIVE",
+        "SUSPENDED",
+        "REJECTED"
+      ]
+    },
+    "statusReason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "inquiryId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "assignedAdminId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "approvedAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lastLoginAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "code",
     "username",
     "agencyName",
     "businessType",
@@ -3558,6 +3883,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id": {
       "type": "string"
     },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "username": {
       "type": "string"
     },
@@ -3642,6 +3973,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "code",
     "username",
     "agencyName",
     "businessType",
@@ -3719,6 +4051,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   "properties": {
     "id": {
       "type": "string"
+    },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "username": {
       "type": "string"
@@ -3807,6 +4145,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "code",
     "username",
     "agencyName",
     "businessType",
@@ -3889,6 +4228,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   "properties": {
     "id": {
       "type": "string"
+    },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "username": {
       "type": "string"
@@ -3974,6 +4319,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "code",
     "username",
     "agencyName",
     "businessType",
@@ -4065,6 +4411,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id": {
       "type": "string"
     },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "username": {
       "type": "string"
     },
@@ -4149,6 +4501,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "code",
     "username",
     "agencyName",
     "businessType",
@@ -4277,6 +4630,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id": {
       "type": "string"
     },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "username": {
       "type": "string"
     },
@@ -4361,6 +4720,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "code",
     "username",
     "agencyName",
     "businessType",
@@ -8469,6 +8829,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id": {
       "type": "string"
     },
+    "number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "name": {
       "type": [
         "string",
@@ -8522,6 +8888,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "number",
     "name",
     "email",
     "subject",
@@ -8560,7 +8927,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
 | `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
 | `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
-| `status` | query | no | `{"type":"string","enum":["OPEN","ANSWERED","CLOSED"]}` |
+| `status` | query | no | `{"type":"string","enum":["OPEN","IN_PROGRESS","DISPUTED","ANSWERED","CLOSED"]}` |
 
 **200 success: `data` schema**
 
@@ -8572,6 +8939,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "properties": {
       "id": {
         "type": "string"
+      },
+      "number": {
+        "type": [
+          "string",
+          "null"
+        ]
       },
       "name": {
         "type": [
@@ -8626,6 +8999,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     },
     "required": [
       "id",
+      "number",
       "name",
       "email",
       "subject",
@@ -8668,6 +9042,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id": {
       "type": "string"
     },
+    "number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "name": {
       "type": [
         "string",
@@ -8721,6 +9101,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "number",
     "name",
     "email",
     "subject",
@@ -8759,7 +9140,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
 | `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
 | `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
-| `status` | query | no | `{"type":"string","enum":["OPEN","ANSWERED","CLOSED"]}` |
+| `status` | query | no | `{"type":"string","enum":["OPEN","IN_PROGRESS","DISPUTED","ANSWERED","CLOSED"]}` |
 
 **200 success: `data` schema**
 
@@ -8771,6 +9152,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "properties": {
       "id": {
         "type": "string"
+      },
+      "number": {
+        "type": [
+          "string",
+          "null"
+        ]
       },
       "name": {
         "type": [
@@ -8825,6 +9212,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     },
     "required": [
       "id",
+      "number",
       "name",
       "email",
       "subject",
@@ -8843,6 +9231,307 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 400 | `VALIDATION_ERROR`: Validation failed |
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Ticket counts by status
+
+`GET /api/v1/admin/support/tickets/summary`
+
+- **Authentication:** Admin access token
+- **Required permission:** `support:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "total": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "open": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "inProgress": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "disputed": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "answered": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "closed": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "total",
+    "open",
+    "inProgress",
+    "disputed",
+    "answered",
+    "closed"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Get a ticket
+
+`GET /api/v1/admin/support/tickets/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `support:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subject": {
+      "type": "string"
+    },
+    "orderReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "text",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "number",
+    "name",
+    "email",
+    "subject",
+    "orderReference",
+    "status",
+    "messages",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Change ticket status
+
+`PATCH /api/v1/admin/support/tickets/{id}/status`
+
+- **Authentication:** Admin access token
+- **Required permission:** `support:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**Example request body**
+
+```json
+{
+  "status": "IN_PROGRESS"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "OPEN",
+        "IN_PROGRESS",
+        "DISPUTED",
+        "ANSWERED",
+        "CLOSED"
+      ]
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "subject": {
+      "type": "string"
+    },
+    "orderReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "text",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "number",
+    "name",
+    "email",
+    "subject",
+    "orderReference",
+    "status",
+    "messages",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 
@@ -8904,6 +9593,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
     "id": {
       "type": "string"
     },
+    "number": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "name": {
       "type": [
         "string",
@@ -8957,6 +9652,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   },
   "required": [
     "id",
+    "number",
     "name",
     "email",
     "subject",
@@ -9038,5 +9734,2785 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 
 | Error status | Codes |
 |---|---|
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Dashboard overview
+
+`GET /api/v1/admin/dashboard`
+
+- **Authentication:** Admin access token
+- **Required permission:** `dashboard:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** A section is `null` when you lack its permission (`partners:read`, `support:read`, `wallet:read`). Load balance is `wallet.balancePaise`; the chart is `wallet.series`. `apiBalancePaise` stays `null` until a provider is integrated.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `days` | query | no | `{"default":7,"type":"integer","minimum":1,"maximum":90}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "retailers": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "active": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "inactive": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "pendingApproval": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "newLast30Days": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "total",
+            "active",
+            "inactive",
+            "pendingApproval",
+            "newLast30Days"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tickets": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "open": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "inProgress": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "disputed": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "answered": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "closed": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "total",
+            "open",
+            "inProgress",
+            "disputed",
+            "answered",
+            "closed"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "wallet": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "balancePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "creditPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "debitPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "series": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string"
+                  },
+                  "successful": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "pending": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "failed": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "creditPaise": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "debitPaise": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "balancePaise": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "date",
+                  "successful",
+                  "pending",
+                  "failed",
+                  "creditPaise",
+                  "debitPaise",
+                  "balancePaise"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "balancePaise",
+            "creditPaise",
+            "debitPaise",
+            "series"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recentTransactions": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "partnerId": {
+                "type": "string"
+              },
+              "retailerName": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "CREDIT",
+                  "DEBIT"
+                ]
+              },
+              "amountPaise": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "balanceAfterPaise": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "reference": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "SUCCESSFUL",
+                  "PENDING",
+                  "FAILED"
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "code",
+              "partnerId",
+              "retailerName",
+              "type",
+              "amountPaise",
+              "balanceAfterPaise",
+              "reference",
+              "status",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "apiBalancePaise": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "retailers",
+    "tickets",
+    "wallet",
+    "recentTransactions",
+    "apiBalancePaise"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## List departments
+
+`GET /api/v1/admin/departments`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt","name","code"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "code": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "code",
+      "name",
+      "description"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Add a department
+
+`POST /api/v1/admin/departments`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+**Example request body**
+
+```json
+{
+  "name": "IT Support",
+  "description": "Technical support"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "description"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 409 | `DUPLICATE_RESOURCE`: Resource already exists |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Get a department
+
+`GET /api/v1/admin/departments/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "description"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Edit a department
+
+`PATCH /api/v1/admin/departments/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**Example request body**
+
+```json
+{
+  "description": "Technical support"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "description"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `DUPLICATE_RESOURCE`: Resource already exists |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Delete a department
+
+`DELETE /api/v1/admin/departments/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Refused while any designation or employee uses the department.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "deleted": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "required": [
+    "deleted"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `RESOURCE_IN_USE`: This record is in use and cannot be deleted |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## List designations
+
+`GET /api/v1/admin/designations`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt","name","code"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `departmentId` | query | no | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "code": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "department": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "id",
+      "code",
+      "name",
+      "description",
+      "department"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Add a designation
+
+`POST /api/v1/admin/designations`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+**Example request body**
+
+```json
+{
+  "name": "Support Executive",
+  "departmentId": "0123456789abcdef01234567",
+  "description": "Support operations"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "departmentId": {
+      "type": "string",
+      "pattern": "^[a-f\\d]{24}$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "name",
+    "departmentId"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "department": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "description",
+    "department"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `DUPLICATE_RESOURCE`: Resource already exists |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Edit a designation
+
+`PATCH /api/v1/admin/designations/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** A designation cannot move to another department; create a new one instead.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**Example request body**
+
+```json
+{
+  "description": "Support operations"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 200
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "department": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "description",
+    "department"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `DUPLICATE_RESOURCE`: Resource already exists |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Delete a designation
+
+`DELETE /api/v1/admin/designations/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Refused while any employee has the designation.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "deleted": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "required": [
+    "deleted"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `RESOURCE_IN_USE`: This record is in use and cannot be deleted |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## List banners
+
+`GET /api/v1/admin/banners`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt","sortOrder","title"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `status` | query | no | `{"type":"string","enum":["ACTIVE","INACTIVE"]}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "imageUrl": {
+        "type": "string"
+      },
+      "linkUrl": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "INACTIVE"
+        ]
+      },
+      "sortOrder": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "title",
+      "imageUrl",
+      "linkUrl",
+      "status",
+      "sortOrder",
+      "createdAt"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Add a banner
+
+`POST /api/v1/admin/banners`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Send the HTTPS address of an image that is already hosted. File upload is not available yet.
+
+**Example request body**
+
+```json
+{
+  "title": "Winter offer",
+  "imageUrl": "https://example.com/banner.png",
+  "status": "ACTIVE"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 120
+    },
+    "imageUrl": {
+      "type": "string",
+      "maxLength": 500,
+      "format": "uri"
+    },
+    "linkUrl": {
+      "type": "string",
+      "maxLength": 500,
+      "format": "uri"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    },
+    "sortOrder": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    }
+  },
+  "required": [
+    "title",
+    "imageUrl"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "imageUrl": {
+      "type": "string"
+    },
+    "linkUrl": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    },
+    "sortOrder": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "imageUrl",
+    "linkUrl",
+    "status",
+    "sortOrder",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Edit a banner
+
+`PATCH /api/v1/admin/banners/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**Example request body**
+
+```json
+{
+  "status": "INACTIVE"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 120
+    },
+    "imageUrl": {
+      "type": "string",
+      "maxLength": 500,
+      "format": "uri"
+    },
+    "linkUrl": {
+      "type": "string",
+      "maxLength": 500,
+      "format": "uri"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    },
+    "sortOrder": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "imageUrl": {
+      "type": "string"
+    },
+    "linkUrl": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    },
+    "sortOrder": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "imageUrl",
+    "linkUrl",
+    "status",
+    "sortOrder",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Delete a banner
+
+`DELETE /api/v1/admin/banners/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `masters:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "deleted": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "required": [
+    "deleted"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## List employees
+
+`GET /api/v1/admin/employees`
+
+- **Authentication:** Admin access token
+- **Required permission:** `employees:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt","name","code"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `status` | query | no | `{"type":"string","enum":["ACTIVE","INACTIVE"]}` |
+| `departmentId` | query | no | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+| `designationId` | query | no | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "code": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "email": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "mobile": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "department": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "designation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "INACTIVE"
+        ]
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "code",
+      "name",
+      "email",
+      "mobile",
+      "department",
+      "designation",
+      "status",
+      "createdAt"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Add an employee
+
+`POST /api/v1/admin/employees`
+
+- **Authentication:** Admin access token
+- **Required permission:** `employees:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+**Example request body**
+
+```json
+{
+  "name": "Nisha Rao",
+  "departmentId": "0123456789abcdef01234567",
+  "designationId": "0123456789abcdef01234567"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100
+    },
+    "departmentId": {
+      "type": "string",
+      "pattern": "^[a-f\\d]{24}$"
+    },
+    "designationId": {
+      "type": "string",
+      "pattern": "^[a-f\\d]{24}$"
+    },
+    "email": {
+      "type": "string"
+    },
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
+    }
+  },
+  "required": [
+    "name",
+    "departmentId",
+    "designationId"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mobile": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "department": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "designation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "email",
+    "mobile",
+    "department",
+    "designation",
+    "status",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Get an employee
+
+`GET /api/v1/admin/employees/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `employees:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mobile": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "department": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "designation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "email",
+    "mobile",
+    "department",
+    "designation",
+    "status",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Edit an employee
+
+`PATCH /api/v1/admin/employees/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `employees:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Changing the department usually needs a new `designationId` too.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**Example request body**
+
+```json
+{
+  "status": "INACTIVE"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100
+    },
+    "departmentId": {
+      "type": "string",
+      "pattern": "^[a-f\\d]{24}$"
+    },
+    "designationId": {
+      "type": "string",
+      "pattern": "^[a-f\\d]{24}$"
+    },
+    "email": {
+      "type": "string"
+    },
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mobile": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "department": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "designation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "email",
+    "mobile",
+    "department",
+    "designation",
+    "status",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## List members
+
+`GET /api/v1/admin/members`
+
+- **Authentication:** Admin access token
+- **Required permission:** `members:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Retailers need `partners:read` (and follow assignment), employees need `employees:read`. You see the ones you may read. `search` matches name, user name or code; `from`/`to` filter the registration date.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt","name"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `userType` | query | no | `{"type":"string","enum":["RETAILER","EMPLOYEE"]}` |
+| `status` | query | no | `{"type":"string","enum":["ACTIVE","INACTIVE"]}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "code": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "name": {
+        "type": "string"
+      },
+      "userName": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "userType": {
+        "type": "string",
+        "enum": [
+          "RETAILER",
+          "EMPLOYEE"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "INACTIVE"
+        ]
+      },
+      "registeredAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "code",
+      "name",
+      "userName",
+      "userType",
+      "status",
+      "registeredAt"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `FORBIDDEN`: You do not have permission to do this<br>`ACCOUNT_DISABLED`: This account is not active |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Membership details
+
+`GET /api/v1/admin/members/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `members:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Retailers need `partners:read` (and follow assignment), employees need `employees:read`. You see the ones you may read.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "userName": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "userType": {
+      "type": "string",
+      "enum": [
+        "RETAILER",
+        "EMPLOYEE"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ]
+    },
+    "registeredAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "name",
+    "userName",
+    "userType",
+    "status",
+    "registeredAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `FORBIDDEN`: You do not have permission to do this<br>`ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Wallet balance and daily trend
+
+`GET /api/v1/admin/wallet/summary`
+
+- **Authentication:** Admin access token
+- **Required permission:** `wallet:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Covers the retailers you can see. Days are Indian calendar days. Amounts are in paise: divide by 100 to show rupees.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `days` | query | no | `{"default":7,"type":"integer","minimum":1,"maximum":90}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "balancePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "creditPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "debitPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "successful": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pending": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "creditPaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "debitPaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "balancePaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "date",
+          "successful",
+          "pending",
+          "failed",
+          "creditPaise",
+          "debitPaise",
+          "balancePaise"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "balancePaise",
+    "creditPaise",
+    "debitPaise",
+    "series"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## List wallet transactions
+
+`GET /api/v1/admin/wallet/transactions`
+
+- **Authentication:** Admin access token
+- **Required permission:** `wallet:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** `type=CREDIT` is the credit (and payment) history, `type=DEBIT` the debit history. `search` matches the transaction code, reference or retailer name.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `sortBy` | query | no | `{"default":"createdAt","type":"string","enum":["createdAt","amountPaise"]}` |
+| `sortOrder` | query | no | `{"default":"desc","type":"string","enum":["asc","desc"]}` |
+| `search` | query | no | `{"type":"string","minLength":1,"maxLength":100}` |
+| `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
+| `type` | query | no | `{"type":"string","enum":["CREDIT","DEBIT"]}` |
+| `status` | query | no | `{"type":"string","enum":["SUCCESSFUL","PENDING","FAILED"]}` |
+| `partnerId` | query | no | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "code": {
+        "type": "string"
+      },
+      "partnerId": {
+        "type": "string"
+      },
+      "retailerName": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "CREDIT",
+          "DEBIT"
+        ]
+      },
+      "amountPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "balanceAfterPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "reference": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "SUCCESSFUL",
+          "PENDING",
+          "FAILED"
+        ]
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "code",
+      "partnerId",
+      "retailerName",
+      "type",
+      "amountPaise",
+      "balanceAfterPaise",
+      "reference",
+      "status",
+      "createdAt"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Get a transaction
+
+`GET /api/v1/admin/wallet/transactions/{id}`
+
+- **Authentication:** Admin access token
+- **Required permission:** `wallet:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "partnerId": {
+      "type": "string"
+    },
+    "retailerName": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "CREDIT",
+        "DEBIT"
+      ]
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "balanceAfterPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "reference": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "SUCCESSFUL",
+        "PENDING",
+        "FAILED"
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "partnerId",
+    "retailerName",
+    "type",
+    "amountPaise",
+    "balanceAfterPaise",
+    "reference",
+    "status",
+    "createdAt",
+    "history"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Make a payment to a retailer
+
+`POST /api/v1/admin/wallet/payments`
+
+- **Authentication:** Admin access token
+- **Required permission:** `wallet:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** This records a movement on the internal retailer wallet. No bank or gateway money moves. Create one `idempotencyKey` (a UUID) when the review screen opens and reuse it on every retry: a repeat returns the first result instead of paying twice.
+
+**Example request body**
+
+```json
+{
+  "partnerId": "0123456789abcdef01234567",
+  "amountPaise": 125000,
+  "reference": "INV-24060",
+  "idempotencyKey": "3f1c9b2e-8a41-4d0b-9c55-2f7f4f1b6a10"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "partnerId": {
+      "type": "string",
+      "pattern": "^[a-f\\d]{24}$"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000000000
+    },
+    "reference": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "pattern": "^[\\w-]{8,64}$"
+    }
+  },
+  "required": [
+    "partnerId",
+    "amountPaise",
+    "reference",
+    "idempotencyKey"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "partnerId": {
+      "type": "string"
+    },
+    "retailerName": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "CREDIT",
+        "DEBIT"
+      ]
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "balanceAfterPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "reference": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "SUCCESSFUL",
+        "PENDING",
+        "FAILED"
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "partnerId",
+    "retailerName",
+    "type",
+    "amountPaise",
+    "balanceAfterPaise",
+    "reference",
+    "status",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status<br>`DUPLICATE_RESOURCE`: Resource already exists |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Debit a retailer wallet
+
+`POST /api/v1/admin/wallet/debits`
+
+- **Authentication:** Admin access token
+- **Required permission:** `wallet:manage`
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** This records a movement on the internal retailer wallet. No bank or gateway money moves. Create one `idempotencyKey` (a UUID) when the review screen opens and reuse it on every retry: a repeat returns the first result instead of paying twice.
+
+**Example request body**
+
+```json
+{
+  "partnerId": "0123456789abcdef01234567",
+  "amountPaise": 125000,
+  "reference": "INV-24060",
+  "idempotencyKey": "3f1c9b2e-8a41-4d0b-9c55-2f7f4f1b6a10"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "partnerId": {
+      "type": "string",
+      "pattern": "^[a-f\\d]{24}$"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000000000
+    },
+    "reference": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "pattern": "^[\\w-]{8,64}$"
+    }
+  },
+  "required": [
+    "partnerId",
+    "amountPaise",
+    "reference",
+    "idempotencyKey"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "partnerId": {
+      "type": "string"
+    },
+    "retailerName": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "CREDIT",
+        "DEBIT"
+      ]
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "balanceAfterPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "reference": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "SUCCESSFUL",
+        "PENDING",
+        "FAILED"
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "code",
+    "partnerId",
+    "retailerName",
+    "type",
+    "amountPaise",
+    "balanceAfterPaise",
+    "reference",
+    "status",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status<br>`DUPLICATE_RESOURCE`: Resource already exists<br>`INSUFFICIENT_BALANCE`: The wallet balance is too low |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Retailer balance and recent activity
+
+`GET /api/v1/admin/partners/{id}/wallet`
+
+- **Authentication:** Admin access token
+- **Required permission:** `wallet:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "balancePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "recent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "partnerId": {
+            "type": "string"
+          },
+          "retailerName": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "CREDIT",
+              "DEBIT"
+            ]
+          },
+          "amountPaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "balanceAfterPaise": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUCCESSFUL",
+              "PENDING",
+              "FAILED"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "partnerId",
+          "retailerName",
+          "type",
+          "amountPaise",
+          "balanceAfterPaise",
+          "reference",
+          "status",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "balancePaise",
+    "recent"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## List notifications
+
+`GET /api/v1/admin/notifications`
+
+- **Authentication:** Admin access token
+- **Required permission:** `notifications:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** `unread=true` gives the Unread tab. `meta.unread` is the badge count.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `page` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":10000}` |
+| `limit` | query | no | `{"default":20,"type":"integer","minimum":1,"maximum":100}` |
+| `unread` | query | no | `{"type":"string","enum":["true","false"]}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "action": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "targetType": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "targetId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "transaction": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "amountPaise": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "read": {
+        "type": "boolean"
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "action",
+      "title",
+      "targetType",
+      "targetId",
+      "transaction",
+      "amountPaise",
+      "read",
+      "createdAt"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Mark all notifications read
+
+`POST /api/v1/admin/notifications/read-all`
+
+- **Authentication:** Admin access token
+- **Required permission:** `notifications:read`
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "readAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "readAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active<br>`FORBIDDEN`: You do not have permission to do this |
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |

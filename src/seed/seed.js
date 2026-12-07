@@ -1,10 +1,12 @@
 import { randomToken } from '../common/utils/crypto.js';
+import { backfillCodes } from '../common/utils/sequence.js';
 import { adminPassword, email as emailSchema, indianMobile } from '../common/validators/fields.js';
 import { Admin } from '../modules/admins/admin.model.js';
 import { Partner } from '../modules/partners/partner.model.js';
 import { Permission } from '../modules/roles/permission.model.js';
 import { PERMISSIONS, SYSTEM_ROLES } from '../modules/roles/permission-catalog.js';
 import { Role } from '../modules/roles/role.model.js';
+import { SupportTicket } from '../modules/support/support.model.js';
 import { hashPassword } from '../security/password.js';
 
 /** Idempotent: system roles are brought up to date, custom roles are left alone. */
@@ -20,6 +22,11 @@ export async function seedAccessControl() {
       { upsert: true, runValidators: true },
     );
   }
+}
+
+/** Readable codes for records that were created before codes existed. */
+export async function seedRecordCodes() {
+  for (const model of [Admin, Partner, SupportTicket]) await backfillCodes(model);
 }
 
 /** Creates the first super admin. An existing account is never modified. */

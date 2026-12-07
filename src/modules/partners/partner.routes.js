@@ -12,12 +12,14 @@ import {
 import { listQuerySchema, objectId } from '../../common/validators/list-query.js';
 import { defineRoute } from '../../docs/route.js';
 import { requestMeta } from '../audit-logs/audit.service.js';
+import { countRetailers, retailerCounts } from './partner.summary.js';
 
 const TAG = 'Admin Partners';
 const STATUSES = ['PENDING_APPROVAL', 'ACTIVE', 'SUSPENDED', 'REJECTED'];
 
 const partnerData = z.object({
   id: z.string(),
+  code: z.string().nullable(),
   username: z.string(),
   agencyName: z.string(),
   businessType: z.string(),
@@ -41,6 +43,7 @@ const optionalId = (value) => (value ? String(value) : null);
 
 const toPartner = (p) => ({
   id: p.id,
+  code: p.code ?? null,
   username: p.username,
   agencyName: p.agencyName,
   businessType: p.businessType,
@@ -88,6 +91,54 @@ export function partnerRoutes(container) {
         const { items, meta } = await partners.list(req.auth, query);
         return { data: items.map(toPartner), meta };
       },
+    }),
+
+    // Declared before "/:id" so "summary" is not read as an id.
+    defineRoute({
+      method: 'get',
+      path: '/admin/partners/summary',
+      tag: TAG,
+      summary: 'Retailer counts',
+      description: SCOPE_NOTE,
+      auth: auth('partners:read'),
+      success: { data: retailerCounts },
+      handler: async ({ req }) => ({ data: await countRetailers(req.auth) }),
+    }),
+
+    defineRoute({
+      method: 'post',
+      path: '/admin/partners',
+      tag: TAG,
+      summary: 'Add a retailer',
+      description:
+        'The retailer is created as `PENDING_APPROVAL` and assigned to you. Approve it to send the activation email.',
+      auth: auth('partners:manage'),
+      request: {
+        body: z.strictObject({
+          agencyName: z.string().trim().min(2).max(150),
+          businessType,
+          firstName: personName,
+          lastName: personName,
+          email,
+          mobile: indianMobile,
+          state: placeName.optional(),
+          city: placeName.optional(),
+          pincode: pincode.optional(),
+        }),
+      },
+      example: {
+        agencyName: 'Lotus Retail',
+        businessType: 'TRAVEL',
+        firstName: 'Aarav',
+        lastName: 'Shah',
+        email: 'lotus@example.com',
+        mobile: '9876512345',
+      },
+      success: { status: 201, message: 'Retailer added', data: partnerData },
+      errors: ['DUPLICATE_RESOURCE'],
+      handler: async ({ body, req }) => ({
+        data: toPartner(await partners.create(req.auth, body, requestMeta(req))),
+      }),
     }),
 
     defineRoute({

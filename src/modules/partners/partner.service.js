@@ -1,15 +1,13 @@
+import { randomInt } from 'node:crypto';
 import mongoose from 'mongoose';
 import { AppError } from '../../common/errors/app-error.js';
 import { paginate } from '../../common/utils/paginate.js';
 import { Admin } from '../admins/admin.model.js';
 import { adminEntry } from '../audit-logs/audit.service.js';
 import { PartnerInquiry } from '../partner-inquiries/inquiry.model.js';
+import { Role } from '../roles/role.model.js';
 import { Partner } from './partner.model.js';
-
-const holds = (actor, key) => actor.permissions.has('*') || actor.permissions.has(key);
-
-/** Without "partners:all" an administrator reaches only the partners assigned to them. */
-const scopeFor = (actor) => (holds(actor, 'partners:all') ? {} : { assignedAdmin: actor.account._id });
+import { holds, scopeFor } from './partner.scope.js';
 
 const notFound = () => new AppError('NOT_FOUND', { message: 'Partner not found' });
 
@@ -59,11 +57,27 @@ export function createPartnerService({ audit, sessions, notifications }) {
           // Last, so a query filter can never widen the scope.
           ...scopeFor(actor),
         },
-        searchFields: ['agencyName', 'username', 'email', 'mobile', 'city'],
+        searchFields: ['agencyName', 'username', 'email', 'mobile', 'city', 'code'],
       });
     },
 
     get: (actor, id) => find(actor, id),
+
+    /** Added by an administrator, but still waits for approval like any applicant. */
+    async create(actor, input, meta) {
+      const role = await Role.findOne({ name: 'B2B_PARTNER' });
+      const partner = new Partner({
+        ...input,
+        role: role._id,
+        assignedAdmin: actor.account._id,
+        username: `tp${String(randomInt(10 ** 8)).padStart(8, '0')}`,
+      });
+      await mongoose.connection.transaction(async (session) => {
+        await partner.save({ session });
+        await audit.record(adminEntry(actor, meta, 'PARTNER_CREATED', 'Partner', partner._id), { session });
+      });
+      return partner;
+    },
 
     async approve(actor, id, { username }, meta) {
       const partner = await transition(actor, id, {

@@ -80,10 +80,10 @@ export function createAccessService({ audit, sessions }) {
       return Role.findById(roleId).populate('permissions');
     },
 
-    async listAdmins({ status, ...query }) {
+    async listAdmins({ status, roleId, ...query }) {
       return paginate(Admin, query, {
-        filter: status ? { status } : {},
-        searchFields: ['email', 'name'],
+        filter: { ...(status ? { status } : {}), ...(roleId ? { role: roleId } : {}) },
+        searchFields: ['email', 'name', 'code'],
         populate: ROLE_WITH_PERMISSIONS,
       });
     },

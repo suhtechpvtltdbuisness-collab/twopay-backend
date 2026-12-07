@@ -19,6 +19,7 @@ import { createInquiryService } from './modules/partner-inquiries/inquiry.servic
 import { createPartnerNotifications } from './modules/partners/partner-notifications.js';
 import { createPartnerService } from './modules/partners/partner.service.js';
 import { createAccessService } from './modules/roles/access.service.js';
+import { createWalletService } from './modules/wallet/wallet.service.js';
 import { createTokenService } from './security/token.service.js';
 
 /**
@@ -63,5 +64,6 @@ export function createContainer({ env, logger, store = createStore(), overrides 
     inquiries: createInquiryService({ audit, notifications }),
     partners: createPartnerService({ audit, sessions, notifications }),
     customers: createCustomerService({ audit, sessions }),
+    wallet: createWalletService({ audit }),
   };
 }

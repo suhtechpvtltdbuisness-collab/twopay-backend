@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { passwordAccountFields } from '../../common/utils/account-fields.js';
+import { readableCode } from '../../common/utils/sequence.js';
 
 const adminSchema = new mongoose.Schema(
   {
@@ -10,11 +11,13 @@ const adminSchema = new mongoose.Schema(
     role: { type: mongoose.Schema.Types.ObjectId, ref: 'Role', required: true },
     status: { type: String, enum: ['ACTIVE', 'DISABLED'], default: 'ACTIVE' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' },
+    notificationsReadAt: { type: Date },
     ...passwordAccountFields,
   },
   { timestamps: true },
 );
 
+adminSchema.plugin(readableCode, { prefix: 'ADM' });
 adminSchema.index({ status: 1, createdAt: -1 });
 adminSchema.index({ passwordResetHash: 1 }, { sparse: true });
 

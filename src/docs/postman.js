@@ -39,6 +39,12 @@ const PATH_ID = {
   '/admin/orders': 'orderId',
   '/admin/offers': 'offerId',
   '/admin/support/tickets': 'ticketId',
+  '/admin/departments': 'departmentId',
+  '/admin/designations': 'designationId',
+  '/admin/banners': 'bannerId',
+  '/admin/employees': 'employeeId',
+  '/admin/members': 'partnerId',
+  '/admin/wallet/transactions': 'transactionId',
   '/b2c/orders': 'orderId',
   '/b2c/passengers': 'passengerId',
   '/b2c/support/tickets': 'ticketId',
@@ -72,6 +78,10 @@ const BODY_VARIABLES = {
   'post /b2b/partner-inquiries': { email: '{{inquiryEmail}}', mobile: '{{inquiryMobile}}' },
   'post /admin/admins': { email: '{{newStaffEmail}}', roleId: '{{adminRoleId}}' },
   'patch /admin/partners/:id/assignment': { adminId: '{{staffAdminId}}' },
+  'post /admin/designations': { departmentId: '{{departmentId}}' },
+  'post /admin/employees': { departmentId: '{{departmentId}}', designationId: '{{designationId}}' },
+  'post /admin/wallet/payments': { partnerId: '{{partnerId}}', idempotencyKey: '{{$guid}}' },
+  'post /admin/wallet/debits': { partnerId: '{{partnerId}}', idempotencyKey: '{{$guid}}' },
   // The documented example disables an account; running it by accident should be harmless.
   'patch /admin/admins/:id': { name: 'Staff Member', status: 'ACTIVE' },
 };
@@ -123,6 +133,15 @@ const SAVES = {
   'get /admin/offers': { offerId: 'data[0] && data[0].id' },
   'post /b2c/support/tickets': { ticketId: 'data.id' },
   'get /admin/support/tickets': { ticketId: 'data[0] && data[0].id' },
+  'post /admin/departments': { departmentId: 'data.id' },
+  'get /admin/departments': { departmentId: 'data[0] && data[0].id' },
+  'post /admin/designations': { designationId: 'data.id' },
+  'get /admin/designations': { designationId: 'data[0] && data[0].id' },
+  'post /admin/banners': { bannerId: 'data.id' },
+  'get /admin/banners': { bannerId: 'data[0] && data[0].id' },
+  'post /admin/employees': { employeeId: 'data.id' },
+  'get /admin/employees': { employeeId: 'data[0] && data[0].id' },
+  'get /admin/wallet/transactions': { transactionId: 'data[0] && data[0].id' },
 };
 
 /** Within a folder: sign in first, sign out last. */

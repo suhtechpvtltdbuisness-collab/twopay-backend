@@ -6,11 +6,13 @@ import { listQuerySchema, objectId } from '../../common/validators/list-query.js
 import { defineRoute } from '../../docs/route.js';
 import { adminEntry, requestMeta } from '../audit-logs/audit.service.js';
 import { SupportTicket, TICKET_STATUSES } from './support.model.js';
+import { countTickets, ticketCounts } from './support.summary.js';
 
 const subject = z.string().trim().min(3).max(150);
 const message = z.string().trim().min(3).max(2000);
 const view = z.object({
   id: z.string(),
+  number: z.string().nullable(),
   name: z.string().nullable(),
   email: z.string().nullable(),
   subject: z.string(),
@@ -21,6 +23,7 @@ const view = z.object({
 });
 const toTicket = (t) => ({
   id: String(t._id),
+  number: t.code ?? null,
   name: t.name ?? null,
   email: t.email ?? null,
   subject: t.subject,
@@ -34,7 +37,7 @@ const found = (ticket) => {
   return ticket;
 };
 const list = async (query, filter) => {
-  const { items, meta } = await paginate(SupportTicket, query, { filter, searchFields: ['subject', 'orderReference'] });
+  const { items, meta } = await paginate(SupportTicket, query, { filter, searchFields: ['code', 'subject', 'orderReference'] });
   return { data: items.map(toTicket), meta };
 };
 
@@ -97,6 +100,33 @@ export function supportRoutes({ audit, limit }) {
       request: { query: statusQuery },
       success: { data: z.array(view) },
       handler: ({ query }) => byStatus(query),
+    }),
+
+    // Declared before "/:id" so "summary" is not read as an id.
+    admin('get', '/admin/support/tickets/summary', 'support:read', 'Ticket counts by status', {
+      success: { data: ticketCounts },
+      handler: async () => ({ data: await countTickets() }),
+    }),
+
+    admin('get', '/admin/support/tickets/:id', 'support:read', 'Get a ticket', {
+      request: { params },
+      success: { data: view },
+      errors: ['NOT_FOUND'],
+      handler: async ({ params: { id } }) => ({ data: toTicket(found(await SupportTicket.findById(id))) }),
+    }),
+
+    admin('patch', '/admin/support/tickets/:id/status', 'support:manage', 'Change ticket status', {
+      request: { params, body: z.strictObject({ status: z.enum(TICKET_STATUSES) }) },
+      example: { status: 'IN_PROGRESS' },
+      success: { message: 'Ticket status updated', data: view },
+      errors: ['NOT_FOUND'],
+      handler: async ({ params: { id }, body: { status }, req }) => {
+        const ticket = found(await SupportTicket.findByIdAndUpdate(id, { status }, { returnDocument: 'after' }));
+        await audit.record(
+          adminEntry(req.auth, requestMeta(req), 'TICKET_STATUS_CHANGED', 'SupportTicket', ticket._id, { status }),
+        );
+        return { data: toTicket(ticket) };
+      },
     }),
 
     admin('post', '/admin/support/tickets/:id/reply', 'support:manage', 'Reply to a ticket', {

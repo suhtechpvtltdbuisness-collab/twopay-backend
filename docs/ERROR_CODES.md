@@ -32,6 +32,8 @@ Branch on `error.code`, not on `message`.
 | `NOT_FOUND` | 404 | Resource not found | Refresh the list; the item may have been removed. |
 | `DUPLICATE_RESOURCE` | 409 | Resource already exists | The value in `details` is already in use. |
 | `INVALID_STATUS_TRANSITION` | 409 | This action is not allowed in the current status | Reload the record and show its current status. |
+| `RESOURCE_IN_USE` | 409 | This record is in use and cannot be deleted | Reassign the records that use it first. |
+| `INSUFFICIENT_BALANCE` | 409 | The wallet balance is too low | Show the current balance and let the user lower the amount. |
 | `QUOTE_EXPIRED` | 410 | This price is no longer available | Search or fetch again. |
 | `SEAT_UNAVAILABLE` | 409 | The seat is not available | Reload the seat map. |
 | `OFFER_NOT_APPLICABLE` | 409 | This offer cannot be applied | Show the message and keep the original price. |

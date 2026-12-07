@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { passwordAccountFields } from '../../common/utils/account-fields.js';
+import { readableCode } from '../../common/utils/sequence.js';
 
 const partnerSchema = new mongoose.Schema(
   {
@@ -32,6 +33,7 @@ const partnerSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+partnerSchema.plugin(readableCode, { prefix: 'RTR' });
 partnerSchema.index({ status: 1, createdAt: -1 });
 partnerSchema.index({ assignedAdmin: 1, status: 1, createdAt: -1 });
 partnerSchema.index({ passwordResetHash: 1 }, { sparse: true });

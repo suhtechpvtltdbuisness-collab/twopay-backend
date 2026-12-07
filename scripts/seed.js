@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { loadEnv } from '../src/config/env.js';
 import { createLogger } from '../src/common/utils/logger.js';
 import { connectMongo, disconnectMongo, ensureIndexes } from '../src/database/mongo.js';
-import { seedAccessControl, seedDemoPartner, seedSuperAdmin } from '../src/seed/seed.js';
+import { seedAccessControl, seedDemoPartner, seedRecordCodes, seedSuperAdmin } from '../src/seed/seed.js';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 const env = loadEnv();
@@ -19,6 +19,7 @@ try {
   await ensureIndexes();
   await seedAccessControl();
   console.log('Permissions and system roles are up to date.');
+  await seedRecordCodes();
 
   const report = (label, result) => {
     console.log(`${label}: ${result.created ? 'created' : 'already exists'} (${result.email ?? result.username})`);

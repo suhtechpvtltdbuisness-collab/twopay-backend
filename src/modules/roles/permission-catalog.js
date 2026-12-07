@@ -22,6 +22,15 @@ export const PERMISSIONS = [
   { key: 'offers:manage', audience: 'admin', description: 'Create and update offers' },
   { key: 'support:read', audience: 'admin', description: 'View support tickets' },
   { key: 'support:manage', audience: 'admin', description: 'Reply to support tickets' },
+  { key: 'dashboard:read', audience: 'admin', description: 'Open the dashboard' },
+  { key: 'members:read', audience: 'admin', description: 'Open the membership directory' },
+  { key: 'notifications:read', audience: 'admin', description: 'Read the notification inbox' },
+  { key: 'masters:read', audience: 'admin', description: 'View departments, designations and banners' },
+  { key: 'masters:manage', audience: 'admin', description: 'Change departments, designations and banners' },
+  { key: 'employees:read', audience: 'admin', description: 'View employees' },
+  { key: 'employees:manage', audience: 'admin', description: 'Add and edit employees' },
+  { key: 'wallet:read', audience: 'admin', description: 'View wallet balances and transactions' },
+  { key: 'wallet:manage', audience: 'admin', description: 'Pay retailers and debit their wallets' },
 ];
 
 export const SYSTEM_ROLES = [
@@ -44,6 +53,12 @@ export const SYSTEM_ROLES = [
       'offers:manage',
       'support:read',
       'support:manage',
+      'dashboard:read',
+      'members:read',
+      'notifications:read',
+      'masters:read',
+      'employees:read',
+      'wallet:read',
     ],
   },
   { name: 'B2B_PARTNER', audience: 'b2b', description: 'Default partner role', permissions: [] },

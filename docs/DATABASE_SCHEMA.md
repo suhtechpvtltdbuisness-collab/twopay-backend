@@ -18,6 +18,7 @@ Collection: `admins`
 | `role` | ObjectId | yes | references Role |
 | `status` | String | no | one of ACTIVE, DISABLED; default ACTIVE |
 | `createdBy` | ObjectId | no | references Admin |
+| `notificationsReadAt` | Date | no |  |
 | `passwordHash` | String | yes | hidden from queries by default |
 | `passwordResetHash` | String | no | hidden from queries by default |
 | `passwordResetExpiresAt` | Date | no | hidden from queries by default |
@@ -25,10 +26,12 @@ Collection: `admins`
 | `_id` | ObjectId | no |  |
 | `createdAt` | Date | no |  |
 | `updatedAt` | Date | no |  |
+| `code` | String | no | unique |
 
 Additional indexes:
 
 - `{"email":1}` (unique)
+- `{"code":1}` (unique, sparse)
 - `{"status":1,"createdAt":-1}`
 - `{"passwordResetHash":1}` (sparse)
 
@@ -56,6 +59,34 @@ Additional indexes:
 - `{"actorType":1,"actorId":1,"createdAt":-1}`
 - `{"action":1,"createdAt":-1}`
 
+## Banner
+
+Collection: `banners`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `title` | String | yes | max length 120 |
+| `imageUrl` | String | yes | max length 500 |
+| `linkUrl` | String | no | max length 500 |
+| `status` | String | no | one of ACTIVE, INACTIVE; default ACTIVE |
+| `sortOrder` | Number | no | default 0 |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+
+Additional indexes:
+
+- `{"status":1,"sortOrder":1}`
+
+## Counter
+
+Collection: `counters`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `_id` | String | no |  |
+| `seq` | Number | no |  |
+
 ## Customer
 
 Collection: `customers`
@@ -80,6 +111,69 @@ Additional indexes:
 
 - `{"phone":1}` (unique)
 - `{"status":1,"createdAt":-1}`
+
+## Department
+
+Collection: `departments`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `name` | String | yes | max length 80 |
+| `description` | String | no | max length 200 |
+| `revision` | Number | no | default 0 |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+| `code` | String | no | unique |
+
+Additional indexes:
+
+- `{"code":1}` (unique, sparse)
+- `{"name":1}` (unique)
+
+## Designation
+
+Collection: `designations`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `name` | String | yes | max length 80 |
+| `department` | ObjectId | yes | references Department |
+| `description` | String | no | max length 200 |
+| `revision` | Number | no | default 0 |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+| `code` | String | no | unique |
+
+Additional indexes:
+
+- `{"code":1}` (unique, sparse)
+- `{"department":1,"name":1}` (unique)
+
+## Employee
+
+Collection: `employees`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `name` | String | yes | max length 100 |
+| `email` | String | no | max length 254 |
+| `mobile` | String | no | max length 16 |
+| `department` | ObjectId | yes | references Department |
+| `designation` | ObjectId | yes | references Designation |
+| `status` | String | no | one of ACTIVE, INACTIVE; default ACTIVE |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+| `code` | String | no | unique |
+
+Additional indexes:
+
+- `{"code":1}` (unique, sparse)
+- `{"status":1,"createdAt":-1}`
+- `{"department":1,"createdAt":-1}`
+- `{"designation":1}`
 
 ## EphemeralEntry
 
@@ -208,12 +302,14 @@ Collection: `partners`
 | `_id` | ObjectId | no |  |
 | `createdAt` | Date | no |  |
 | `updatedAt` | Date | no |  |
+| `code` | String | no | unique |
 
 Additional indexes:
 
 - `{"username":1}` (unique)
 - `{"email":1}` (unique)
 - `{"mobile":1}` (unique)
+- `{"code":1}` (unique, sparse)
 - `{"status":1,"createdAt":-1}`
 - `{"assignedAdmin":1,"status":1,"createdAt":-1}`
 - `{"passwordResetHash":1}` (sparse)
@@ -342,13 +438,58 @@ Collection: `supporttickets`
 | `email` | String | no | max length 254 |
 | `subject` | String | yes | max length 150 |
 | `orderReference` | String | no | max length 40 |
-| `status` | String | no | one of OPEN, ANSWERED, CLOSED; default OPEN |
+| `status` | String | no | one of OPEN, IN_PROGRESS, DISPUTED, ANSWERED, CLOSED; default OPEN |
 | `messages` | Object[] | no | fields: from, text, at |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+| `code` | String | no | unique |
+
+Additional indexes:
+
+- `{"code":1}` (unique, sparse)
+- `{"customer":1,"createdAt":-1}`
+- `{"status":1,"createdAt":-1}`
+
+## Wallet
+
+Collection: `wallets`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `partner` | ObjectId | yes | unique; references Partner |
+| `balancePaise` | Number | no | default 0 |
 | `_id` | ObjectId | no |  |
 | `createdAt` | Date | no |  |
 | `updatedAt` | Date | no |  |
 
 Additional indexes:
 
-- `{"customer":1,"createdAt":-1}`
-- `{"status":1,"createdAt":-1}`
+- `{"partner":1}` (unique)
+
+## WalletEntry
+
+Collection: `walletentries`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `partner` | ObjectId | yes | references Partner |
+| `retailerName` | String | yes |  |
+| `type` | String | yes | one of CREDIT, DEBIT |
+| `amountPaise` | Number | yes |  |
+| `balanceAfterPaise` | Number | yes |  |
+| `reference` | String | yes | max length 60 |
+| `status` | String | no | one of SUCCESSFUL, PENDING, FAILED; default SUCCESSFUL |
+| `createdBy` | ObjectId | yes | references Admin |
+| `idempotencyKey` | String | yes | unique |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `code` | String | no | unique |
+
+Additional indexes:
+
+- `{"idempotencyKey":1}` (unique)
+- `{"code":1}` (unique, sparse)
+- `{"partner":1,"createdAt":-1}`
+- `{"type":1,"createdAt":-1}`
+- `{"createdAt":-1}`

@@ -78,6 +78,10 @@
       "value": ""
     },
     {
+      "key": "bannerId",
+      "value": ""
+    },
+    {
       "key": "billQuoteId",
       "value": ""
     },
@@ -92,6 +96,18 @@
     {
       "key": "customerMobile",
       "value": "9876543210"
+    },
+    {
+      "key": "departmentId",
+      "value": ""
+    },
+    {
+      "key": "designationId",
+      "value": ""
+    },
+    {
+      "key": "employeeId",
+      "value": ""
     },
     {
       "key": "flightQuoteId",
@@ -159,6 +175,10 @@
     },
     {
       "key": "ticketId",
+      "value": ""
+    },
+    {
+      "key": "transactionId",
       "value": ""
     },
     {
@@ -832,6 +852,11 @@
                       "key": "status",
                       "value": "ACTIVE",
                       "disabled": true
+                    },
+                    {
+                      "key": "roleId",
+                      "value": "",
+                      "disabled": true
                     }
                   ]
                 }
@@ -1252,6 +1277,83 @@
                       "value": "",
                       "disabled": true
                     }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Retailer counts",
+              "request": {
+                "method": "GET",
+                "description": "Without `partners:all` only partners assigned to you are visible; others answer 404.\n\n**Authentication:** admin access token\n\n**Permission:** `partners:read`\n\n**Errors**\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/partners/summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "partners",
+                    "summary"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Add a retailer",
+              "request": {
+                "method": "POST",
+                "description": "The retailer is created as `PENDING_APPROVAL` and assigned to you. Approve it to send the activation email.\n\n**Authentication:** admin access token\n\n**Permission:** `partners:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 409: `DUPLICATE_RESOURCE`: Resource already exists\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"agencyName\": \"Lotus Retail\",\n  \"businessType\": \"TRAVEL\",\n  \"firstName\": \"Aarav\",\n  \"lastName\": \"Shah\",\n  \"email\": \"lotus@example.com\",\n  \"mobile\": \"9876512345\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/partners",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "partners"
                   ]
                 }
               },
@@ -2218,6 +2320,132 @@
               "response": []
             },
             {
+              "name": "Ticket counts by status",
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `support:read`\n\n**Errors**\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/support/tickets/summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "support",
+                    "tickets",
+                    "summary"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get a ticket",
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `support:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/support/tickets/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "support",
+                    "tickets",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{ticketId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Change ticket status",
+              "request": {
+                "method": "PATCH",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `support:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/support/tickets/:id/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "support",
+                    "tickets",
+                    ":id",
+                    "status"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{ticketId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Reply to a ticket",
               "request": {
                 "method": "POST",
@@ -2266,6 +2494,1573 @@
                       "key": "id",
                       "value": "{{ticketId}}"
                     }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Admin Dashboard",
+          "item": [
+            {
+              "name": "Dashboard overview",
+              "request": {
+                "method": "GET",
+                "description": "A section is `null` when you lack its permission (`partners:read`, `support:read`, `wallet:read`). Load balance is `wallet.balancePaise`; the chart is `wallet.series`. `apiBalancePaise` stays `null` until a provider is integrated.\n\n**Authentication:** admin access token\n\n**Permission:** `dashboard:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/dashboard",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "dashboard"
+                  ],
+                  "query": [
+                    {
+                      "key": "days",
+                      "value": "7",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Admin Core Master",
+          "item": [
+            {
+              "name": "List departments",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const departmentId = data[0] && data[0].id;",
+                      "  if (departmentId) pm.collectionVariables.set('departmentId', departmentId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `masters:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/departments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "departments"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "createdAt",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get a department",
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `masters:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/departments/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "departments",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{departmentId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Add a department",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const departmentId = data.id;",
+                      "  if (departmentId) pm.collectionVariables.set('departmentId', departmentId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `masters:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 409: `DUPLICATE_RESOURCE`: Resource already exists\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"IT Support\",\n  \"description\": \"Technical support\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/departments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "departments"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Edit a department",
+              "request": {
+                "method": "PATCH",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `masters:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 409: `DUPLICATE_RESOURCE`: Resource already exists\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"Technical support\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/departments/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "departments",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{departmentId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete a department",
+              "request": {
+                "method": "DELETE",
+                "description": "Refused while any designation or employee uses the department.\n\n**Authentication:** admin access token\n\n**Permission:** `masters:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 409: `RESOURCE_IN_USE`: This record is in use and cannot be deleted\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/departments/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "departments",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{departmentId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "List designations",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const designationId = data[0] && data[0].id;",
+                      "  if (designationId) pm.collectionVariables.set('designationId', designationId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `masters:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/designations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "designations"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "createdAt",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "departmentId",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Add a designation",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const designationId = data.id;",
+                      "  if (designationId) pm.collectionVariables.set('designationId', designationId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `masters:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 409: `DUPLICATE_RESOURCE`: Resource already exists\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Support Executive\",\n  \"departmentId\": \"{{departmentId}}\",\n  \"description\": \"Support operations\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/designations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "designations"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Edit a designation",
+              "request": {
+                "method": "PATCH",
+                "description": "A designation cannot move to another department; create a new one instead.\n\n**Authentication:** admin access token\n\n**Permission:** `masters:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 409: `DUPLICATE_RESOURCE`: Resource already exists\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"Support operations\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/designations/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "designations",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{designationId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete a designation",
+              "request": {
+                "method": "DELETE",
+                "description": "Refused while any employee has the designation.\n\n**Authentication:** admin access token\n\n**Permission:** `masters:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 409: `RESOURCE_IN_USE`: This record is in use and cannot be deleted\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/designations/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "designations",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{designationId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "List banners",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const bannerId = data[0] && data[0].id;",
+                      "  if (bannerId) pm.collectionVariables.set('bannerId', bannerId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `masters:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/banners",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "banners"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "createdAt",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "ACTIVE",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Add a banner",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const bannerId = data.id;",
+                      "  if (bannerId) pm.collectionVariables.set('bannerId', bannerId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "description": "Send the HTTPS address of an image that is already hosted. File upload is not available yet.\n\n**Authentication:** admin access token\n\n**Permission:** `masters:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Winter offer\",\n  \"imageUrl\": \"https://example.com/banner.png\",\n  \"status\": \"ACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/banners",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "banners"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Edit a banner",
+              "request": {
+                "method": "PATCH",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `masters:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/banners/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "banners",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{bannerId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete a banner",
+              "request": {
+                "method": "DELETE",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `masters:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/banners/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "banners",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{bannerId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Admin Employees",
+          "item": [
+            {
+              "name": "List employees",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const employeeId = data[0] && data[0].id;",
+                      "  if (employeeId) pm.collectionVariables.set('employeeId', employeeId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `employees:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/employees",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "employees"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "createdAt",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "ACTIVE",
+                      "disabled": true
+                    },
+                    {
+                      "key": "departmentId",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "designationId",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get an employee",
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `employees:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/employees/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "employees",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{employeeId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Add an employee",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const employeeId = data.id;",
+                      "  if (employeeId) pm.collectionVariables.set('employeeId', employeeId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `employees:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Nisha Rao\",\n  \"departmentId\": \"{{departmentId}}\",\n  \"designationId\": \"{{designationId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/employees",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "employees"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Edit an employee",
+              "request": {
+                "method": "PATCH",
+                "description": "Changing the department usually needs a new `designationId` too.\n\n**Authentication:** admin access token\n\n**Permission:** `employees:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/employees/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "employees",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{employeeId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Admin Membership",
+          "item": [
+            {
+              "name": "List members",
+              "request": {
+                "method": "GET",
+                "description": "Retailers need `partners:read` (and follow assignment), employees need `employees:read`. You see the ones you may read. `search` matches name, user name or code; `from`/`to` filter the registration date.\n\n**Authentication:** admin access token\n\n**Permission:** `members:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `FORBIDDEN`: You do not have permission to do this; `ACCOUNT_DISABLED`: This account is not active\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/members",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "members"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "createdAt",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "userType",
+                      "value": "RETAILER",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "ACTIVE",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Membership details",
+              "request": {
+                "method": "GET",
+                "description": "Retailers need `partners:read` (and follow assignment), employees need `employees:read`. You see the ones you may read.\n\n**Authentication:** admin access token\n\n**Permission:** `members:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `FORBIDDEN`: You do not have permission to do this; `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/members/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "members",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{partnerId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Admin Wallet",
+          "item": [
+            {
+              "name": "Wallet balance and daily trend",
+              "request": {
+                "method": "GET",
+                "description": "Covers the retailers you can see. Days are Indian calendar days. Amounts are in paise: divide by 100 to show rupees.\n\n**Authentication:** admin access token\n\n**Permission:** `wallet:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/wallet/summary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "wallet",
+                    "summary"
+                  ],
+                  "query": [
+                    {
+                      "key": "days",
+                      "value": "7",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "List wallet transactions",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const transactionId = data[0] && data[0].id;",
+                      "  if (transactionId) pm.collectionVariables.set('transactionId', transactionId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "description": "`type=CREDIT` is the credit (and payment) history, `type=DEBIT` the debit history. `search` matches the transaction code, reference or retailer name.\n\n**Authentication:** admin access token\n\n**Permission:** `wallet:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/wallet/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "wallet",
+                    "transactions"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "createdAt",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "type",
+                      "value": "CREDIT",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "SUCCESSFUL",
+                      "disabled": true
+                    },
+                    {
+                      "key": "partnerId",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get a transaction",
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `wallet:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/wallet/transactions/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "wallet",
+                    "transactions",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{transactionId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Make a payment to a retailer",
+              "request": {
+                "method": "POST",
+                "description": "This records a movement on the internal retailer wallet. No bank or gateway money moves. Create one `idempotencyKey` (a UUID) when the review screen opens and reuse it on every retry: a repeat returns the first result instead of paying twice.\n\n**Authentication:** admin access token\n\n**Permission:** `wallet:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status; `DUPLICATE_RESOURCE`: Resource already exists\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"partnerId\": \"{{partnerId}}\",\n  \"amountPaise\": 125000,\n  \"reference\": \"INV-24060\",\n  \"idempotencyKey\": \"{{$guid}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/wallet/payments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "wallet",
+                    "payments"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Debit a retailer wallet",
+              "request": {
+                "method": "POST",
+                "description": "This records a movement on the internal retailer wallet. No bank or gateway money moves. Create one `idempotencyKey` (a UUID) when the review screen opens and reuse it on every retry: a repeat returns the first result instead of paying twice.\n\n**Authentication:** admin access token\n\n**Permission:** `wallet:manage`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status; `DUPLICATE_RESOURCE`: Resource already exists; `INSUFFICIENT_BALANCE`: The wallet balance is too low\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"partnerId\": \"{{partnerId}}\",\n  \"amountPaise\": 125000,\n  \"reference\": \"INV-24060\",\n  \"idempotencyKey\": \"{{$guid}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/wallet/debits",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "wallet",
+                    "debits"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Retailer balance and recent activity",
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `wallet:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 404: `NOT_FOUND`: Resource not found\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/partners/:id/wallet",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "partners",
+                    ":id",
+                    "wallet"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{partnerId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Admin Notifications",
+          "item": [
+            {
+              "name": "List notifications",
+              "request": {
+                "method": "GET",
+                "description": "`unread=true` gives the Unread tab. `meta.unread` is the badge count.\n\n**Authentication:** admin access token\n\n**Permission:** `notifications:read`\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/notifications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "notifications"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "disabled": true
+                    },
+                    {
+                      "key": "unread",
+                      "value": "true",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Mark all notifications read",
+              "request": {
+                "method": "POST",
+                "description": "**Authentication:** admin access token\n\n**Permission:** `notifications:read`\n\n**Errors**\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active; `FORBIDDEN`: You do not have permission to do this\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/notifications/read-all",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "notifications",
+                    "read-all"
                   ]
                 }
               },

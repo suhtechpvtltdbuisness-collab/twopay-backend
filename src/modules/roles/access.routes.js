@@ -113,7 +113,10 @@ export function accessRoutes(container) {
       summary: 'List administrators',
       auth: auth('admins:read'),
       request: {
-        query: listQuerySchema(['createdAt', 'name', 'email'], { status: z.enum(['ACTIVE', 'DISABLED']).optional() }),
+        query: listQuerySchema(['createdAt', 'name', 'email'], {
+          status: z.enum(['ACTIVE', 'DISABLED']).optional(),
+          roleId: objectId.optional(),
+        }),
       },
       success: { data: z.array(adminProfile) },
       handler: async ({ query }) => {

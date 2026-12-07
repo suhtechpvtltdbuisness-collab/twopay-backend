@@ -83,6 +83,7 @@ describe('approval', () => {
     await Partner.create({
       ...other,
       _id: undefined,
+      code: undefined,
       username: 'taken.name',
       email: 'z@example.com',
       mobile: '+919000000009',

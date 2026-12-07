@@ -14,6 +14,12 @@ import { partnerRoutes } from './modules/partners/partner.routes.js';
 import { rechargeRoutes } from './modules/recharge/recharge.routes.js';
 import { accessRoutes } from './modules/roles/access.routes.js';
 import { supportRoutes } from './modules/support/support.routes.js';
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes.js';
+import { employeeRoutes } from './modules/employees/employee.routes.js';
+import { masterRoutes } from './modules/masters/master.routes.js';
+import { memberRoutes } from './modules/members/member.routes.js';
+import { notificationRoutes } from './modules/notifications/notification.routes.js';
+import { walletRoutes } from './modules/wallet/wallet.routes.js';
 
 /** Every API route. The server and the documentation generator both read this list. */
 export function apiRoutes(container, { healthChecks = {} } = {}) {
@@ -34,5 +40,11 @@ export function apiRoutes(container, { healthChecks = {} } = {}) {
     ...offerRoutes(container),
     ...supportRoutes(container),
     ...contentRoutes(),
+    ...dashboardRoutes(container),
+    ...masterRoutes(container),
+    ...employeeRoutes(container),
+    ...memberRoutes(),
+    ...walletRoutes(container),
+    ...notificationRoutes(),
   ];
 }

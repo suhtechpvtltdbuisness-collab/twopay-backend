@@ -5,6 +5,7 @@ import { permissionKeys } from './accounts.js';
 
 export const adminProfile = z.object({
   id: z.string(),
+  code: z.string().nullable(),
   email: z.string(),
   name: z.string(),
   mobile: z.string().nullable(),
@@ -46,6 +47,7 @@ const date = (value) => value?.toISOString() ?? null;
 export const serialize = {
   admin: (a) => ({
     id: a.id,
+    code: a.code ?? null,
     email: a.email,
     name: a.name,
     mobile: a.mobile ?? null,

@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
+import { readableCode } from '../../common/utils/sequence.js';
 
-export const TICKET_STATUSES = ['OPEN', 'ANSWERED', 'CLOSED'];
+export const TICKET_STATUSES = ['OPEN', 'IN_PROGRESS', 'DISPUTED', 'ANSWERED', 'CLOSED'];
 
 const ticketSchema = new mongoose.Schema(
   {
@@ -25,6 +26,7 @@ const ticketSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+ticketSchema.plugin(readableCode, { prefix: 'TK' });
 ticketSchema.index({ customer: 1, createdAt: -1 });
 ticketSchema.index({ status: 1, createdAt: -1 });
 
