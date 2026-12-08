@@ -1,5 +1,5 @@
 /*
- * MOCK flight, bus, recharge and bill supplier. Every value is invented and nothing is booked
+ * MOCK flight, bus and recharge supplier. Every value is invented and nothing is booked
  * or paid anywhere. Replace with real vendor adapters of the same shape.
  */
 const AIRPORTS = [
@@ -17,18 +17,6 @@ const PLANS = [
   { id: 'p719', amountPaise: 71900, validity: '84 days', description: '1.5 GB/day, unlimited calls' },
 ];
 
-const BILLERS = [
-  ['electricity', 'BSES Rajdhani', 'Consumer / CA number'],
-  ['water', 'Delhi Jal Board', 'KNO / Consumer ID'],
-  ['gas', 'Indraprastha Gas', 'BP number'],
-  ['broadband', 'Airtel Broadband', 'Account ID'],
-  ['landline', 'BSNL Landline', 'Landline number'],
-  ['postpaid', 'Airtel Postpaid', 'Mobile number'],
-  ['dth', 'Tata Play', 'Subscriber ID'],
-  ['fastag', 'ICICI Bank FASTag', 'Vehicle registration'],
-  ['insurance', 'LIC', 'Policy number'],
-].map(([category, name, idLabel]) => ({ id: `mock-${category}`, category, name, idLabel }));
-
 const SEATS = Array.from({ length: 24 }, (_, i) => `L${i + 1}`);
 
 // Rows 1 to 5, six abreast. The first row costs extra.
@@ -44,7 +32,6 @@ export function createMockSupplier() {
     cities: () => CITIES,
     operators: () => OPERATORS,
     plans: () => PLANS,
-    billers: () => BILLERS,
     seats: () => SEATS.map((number, i) => ({ number, farePaise: i < 6 ? 99900 : 89900 })),
 
     /** `farePaise` is the whole price for the traveller in that seat. */
@@ -74,7 +61,5 @@ export function createMockSupplier() {
         droppingPoints: [`${to} Main Bus Stand`, `${to} Circle`],
       }));
     },
-
-    bill: () => ({ customerName: 'MOCK CUSTOMER', billNumber: 'MOCK-BILL-001', amountPaise: 184000, dueDate: null }),
   };
 }

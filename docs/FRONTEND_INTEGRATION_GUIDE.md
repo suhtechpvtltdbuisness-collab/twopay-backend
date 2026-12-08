@@ -89,3 +89,36 @@ are allowed.
 - Postman: import `postman/twopay.postman_collection.json` and follow the instructions in the
   collection description. Set `baseUrl` and your sign-in variables; tokens and record ids are
   captured from responses.
+
+## Bill payments (Bharat Connect)
+
+The browser calls only these APIs. It never calls BillAvenue and never holds its keys. Money is in paise.
+
+| Step | API |
+|---|---|
+| Categories, billers | `GET /b2c/bills/categories`, `GET /b2c/bills/billers?category=` |
+| Form fields and rules | `GET /b2c/bills/billers/:id`, `GET /b2c/bills/billers/:id/plans` |
+| Fetch the bill | `POST /b2c/bills/fetch` with `billerId` and `params: [{name, value}]` |
+| Check details (prepaid and similar) | `POST /b2c/bills/validate` |
+| Create the payment | `POST /b2c/bills/orders` |
+| Pay with CCAvenue | `POST /b2c/orders/:id/pay`, then submit the returned form |
+| Pay without a gateway (development) | `POST /b2c/orders/:id/test-confirm` |
+| Receipt, pending check | `GET /b2c/orders/:id`, `GET /b2c/bills/orders/:id/status` |
+| Search | `GET /b2c/bills/transactions?txnRefId=` or `?from=&to=` |
+| Complaints | `GET /b2c/bills/complaint-dispositions`, `POST /b2c/bills/complaints`, `GET /b2c/bills/complaints/:complaintId` |
+
+Which path to take, from the biller's rules:
+- `fetchRequirement` is not `NOT_SUPPORTED`: fetch, then create the order with `quoteId`.
+- `validationRequirement` is `MANDATORY` and there is no fetch: validate, then create with `validationId`.
+- `quickPay`: create directly with `billerId`, `params` and `amountPaise` (or `planId`).
+
+Order status: `PENDING_PAYMENT`, `PROCESSING` (outcome awaited), `CONFIRMED`, `FAILED` (refund pending).
+The BBPS Transaction ID is `providerReference`.
+
+On the mock network, a first field ending `8888` fails and one ending `9999` stays pending.
+
+## Switching to BillAvenue
+
+Set `BILLPAY_PROVIDER=billavenue` and the `BILLAVENUE_*` values (see `.env.example`) on the server only.
+The server's fixed IP must be whitelisted by BillAvenue. The connector has not yet been run against them.
+Not built yet: the callback URL for awaited payments and refunds, and CCAvenue's status and refund APIs.

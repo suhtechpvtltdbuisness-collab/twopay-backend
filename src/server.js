@@ -23,7 +23,7 @@ async function main() {
   if (!env.SMS_PROVIDER) logger.warn('No SMS provider: OTP login will answer 503');
   if (!env.EMAIL_PROVIDER) logger.warn('No email provider: forgot password will answer 503');
 
-  const server = createServer(createApp({ env, logger, store: container.store, routes, guards: container.guards }));
+  const server = createServer(createApp({ env, logger, store: container.store, routes, guards: container.guards, payments: container.payments }));
   server.on('error', (err) => {
     logger.fatal({ err }, 'HTTP server failed');
     process.exit(1);

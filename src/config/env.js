@@ -76,6 +76,17 @@ const envSchema = z
     // "mock" returns invented flights, buses, plans and bills. No real supplier is integrated yet.
     SUPPLIER_PROVIDER: z.enum(['mock']).optional(),
 
+    // Bill payments (Bharat Connect). Unset follows SUPPLIER_PROVIDER.
+    BILLPAY_PROVIDER: z.enum(['mock', 'billavenue']).optional(),
+    BILLAVENUE_BASE_URL: z.url({ protocol: /^https$/ }).default('https://stgapi.billavenue.com/billpay'),
+    BILLAVENUE_ACCESS_CODE: optional,
+    BILLAVENUE_WORKING_KEY: optional,
+    BILLAVENUE_IV: z.string().regex(/^[0-9a-fA-F]{32}$/, 'must be 32 hex characters').optional(),
+    BILLAVENUE_INSTITUTE_ID: optional,
+    BILLAVENUE_AGENT_ID: optional,
+    BILLAVENUE_DEVICE_MAC: z.string().default('01-23-45-67-89-ab'),
+    BILLAVENUE_BILLER_IDS: csv('OTME00005XXZ43,OTNS00005XXZ43'),
+
     // A shared demo server for frontend developers: mock suppliers, and OTPs shown in the
     // response for the listed test accounts only. Never switch on for real customers.
     DEMO_MODE: boolFlag.default(false),
@@ -89,7 +100,14 @@ const envSchema = z
     ),
     DEMO_ADMIN_EMAILS: csv('').pipe(z.array(z.string().toLowerCase().pipe(z.email()))),
 
-    PAYMENT_PROVIDER: optional,
+    PAYMENT_PROVIDER: z.enum(['ccavenue']).optional(),
+    CCAVENUE_MERCHANT_ID: optional,
+    CCAVENUE_ACCESS_CODE: optional,
+    CCAVENUE_WORKING_KEY: optional,
+    // https://test.ccavenue.com for test keys, https://secure.ccavenue.com for live ones.
+    CCAVENUE_BASE_URL: z.url({ protocol: /^https$/ }).default('https://test.ccavenue.com'),
+    // Where the customer is sent after paying.
+    WEB_APP_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:5173'),
     PAYMENT_KEY_ID: optional,
     PAYMENT_KEY_SECRET: optional,
     PAYMENT_WEBHOOK_SECRET: optional,
@@ -114,7 +132,18 @@ const envSchema = z
     if (env.DEMO_MODE && !/\/\/[^/]+\/[^/?]*demo/i.test(env.MONGODB_URI)) {
       issue('MONGODB_URI', 'DEMO_MODE needs a database with "demo" in its name, for example .../twopaydb_demo');
     }
+    if (env.PAYMENT_PROVIDER === 'ccavenue') {
+      for (const key of ['MERCHANT_ID', 'ACCESS_CODE', 'WORKING_KEY']) {
+        if (!env[`CCAVENUE_${key}`]) issue(`CCAVENUE_${key}`, 'is required when PAYMENT_PROVIDER=ccavenue');
+      }
+    }
+    if (env.BILLPAY_PROVIDER === 'billavenue') {
+      for (const key of ['ACCESS_CODE', 'WORKING_KEY', 'IV', 'INSTITUTE_ID', 'AGENT_ID']) {
+        if (!env[`BILLAVENUE_${key}`]) issue(`BILLAVENUE_${key}`, 'is required when BILLPAY_PROVIDER=billavenue');
+      }
+    }
     if (env.NODE_ENV === 'production') {
+      if (env.BILLPAY_PROVIDER === 'mock' && !env.DEMO_MODE) issue('BILLPAY_PROVIDER', 'the mock bill network is not allowed in production');
       if (env.SUPPLIER_PROVIDER === 'mock' && !env.DEMO_MODE) issue('SUPPLIER_PROVIDER', 'the mock supplier is not allowed in production');
       for (const key of ['SMS_PROVIDER', 'EMAIL_PROVIDER']) {
         if (env[key] === 'console') issue(key, 'the console provider is not allowed in production');

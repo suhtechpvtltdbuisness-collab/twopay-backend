@@ -28,6 +28,7 @@ const DEFAULTS = {
   inquiryMobile: '9876501234',
   newStaffEmail: 'staff@example.com',
   travelDate: '2026-12-20',
+  billerId: 'mock-electricity',
 };
 
 const PATH_ID = {
@@ -46,6 +47,8 @@ const PATH_ID = {
   '/admin/members': 'partnerId',
   '/admin/wallet/transactions': 'transactionId',
   '/b2c/orders': 'orderId',
+  '/b2c/bills/orders': 'orderId',
+  '/b2c/bills/billers': 'billerId',
   '/b2c/passengers': 'passengerId',
   '/b2c/support/tickets': 'ticketId',
 };
@@ -74,6 +77,7 @@ const BODY_VARIABLES = {
   'post /b2c/flights/bookings': { quoteId: '{{flightQuoteId}}' },
   'post /b2c/buses/bookings': { quoteId: '{{busQuoteId}}' },
   'post /b2c/bills/orders': { quoteId: '{{billQuoteId}}' },
+  'post /b2c/bills/complaints': { txnRefId: '{{billTxnRefId}}' },
   'post /b2c/offers/preview': { quoteId: '{{flightQuoteId}}' },
   'post /b2b/partner-inquiries': { email: '{{inquiryEmail}}', mobile: '{{inquiryMobile}}' },
   'post /admin/admins': { email: '{{newStaffEmail}}', roleId: '{{adminRoleId}}' },
@@ -126,6 +130,9 @@ const SAVES = {
   'post /b2c/buses/bookings': { orderId: 'data.id' },
   'post /b2c/recharge/orders': { orderId: 'data.id' },
   'post /b2c/bills/orders': { orderId: 'data.id' },
+  'post /b2c/orders/:id/test-confirm': { billTxnRefId: "data.type === 'BILL' ? data.providerReference : ''" },
+  'post /b2c/bills/validate': { billValidationId: 'data.validationId' },
+  'post /b2c/bills/complaints': { complaintId: 'data.complaintId' },
   'get /b2c/orders': { orderId: 'data[0] && data[0].id' },
   'get /admin/orders': { orderId: 'data[0] && data[0].id' },
   'post /b2c/passengers': { passengerId: 'data.id' },
@@ -211,6 +218,7 @@ function buildRequest(route, operation) {
         : { key: p.name, value: String(p.schema.default ?? p.schema.enum?.[0] ?? ''), disabled: true },
     );
   const variable = route.path.includes('/:id') ? [{ key: 'id', value: `{{${idVariable}}}` }] : [];
+  if (route.path.includes('/:complaintId')) variable.push({ key: 'complaintId', value: '{{complaintId}}' });
   if (route.path.includes('/:quoteId')) {
     variable.push({ key: 'quoteId', value: route.path.includes('/flights/') ? '{{flightQuoteId}}' : '{{busQuoteId}}' });
   }

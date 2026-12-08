@@ -27,6 +27,7 @@ export const ERROR_CODES = Object.freeze({
   QUOTE_EXPIRED: define(410, 'This price is no longer available', 'Search or fetch again.'),
   SEAT_UNAVAILABLE: define(409, 'The seat is not available', 'Reload the seat map.'),
   OFFER_NOT_APPLICABLE: define(409, 'This offer cannot be applied', 'Show the message and keep the original price.'),
+  BILLER_REJECTED: define(422, 'The biller could not process this request', 'Show the message and let the user check the details.'),
   PAYLOAD_TOO_LARGE: define(413, 'Request body is too large', 'Reduce the body size.'),
   ACCOUNT_LOCKED: define(423, 'Too many failed attempts. Try again later', 'Wait for the Retry-After seconds.'),
   RATE_LIMITED: define(429, 'Too many requests', 'Wait for the number of seconds in the Retry-After header.'),

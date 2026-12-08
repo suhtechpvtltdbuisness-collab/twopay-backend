@@ -9,13 +9,20 @@ import { corsMiddleware, createRateLimiter } from './common/middleware/security.
 import { buildOpenApiDocument } from './docs/openapi.js';
 import { buildRouter } from './docs/route.js';
 
-export function createApp({ env, logger, store, routes, guards }) {
+export function createApp({ env, logger, store, routes, guards, payments }) {
   const app = express();
   app.set('trust proxy', env.TRUST_PROXY);
   app.disable('x-powered-by');
 
   app.use(requestLogger(logger));
   app.use(helmet());
+  // CCAvenue posts its answer through the customer's browser, from CCAvenue's own origin, so this
+  // comes before the CORS check. Only an answer encrypted with our working key is accepted.
+  if (env.PAYMENT_PROVIDER === 'ccavenue') {
+    app.post('/api/v1/payments/ccavenue/response', express.urlencoded({ extended: false, limit: '50kb' }), async (req, res) => {
+      res.redirect(303, await payments.receive(req.body?.encResp ?? ''));
+    });
+  }
   app.use(corsMiddleware(env));
 
   if (env.DOCS_ENABLED) {
@@ -35,7 +42,6 @@ export function createApp({ env, logger, store, routes, guards }) {
   });
   app.use((req, res, next) => (req.path.startsWith('/api/v1/health/') ? next() : limiter(req, res, next)));
 
-  // Phase 4: payment webhooks need the raw body, so mount them here, before the JSON parser.
   app.use(express.json({ limit: env.REQUEST_BODY_LIMIT }));
   // Only refresh tokens travel in cookies. SameSite plus the CORS origin check guard against CSRF.
   app.use(cookieParser());

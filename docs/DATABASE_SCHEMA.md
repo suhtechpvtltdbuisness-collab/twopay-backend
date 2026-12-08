@@ -78,6 +78,40 @@ Additional indexes:
 
 - `{"status":1,"sortOrder":1}`
 
+## BillComplaint
+
+Collection: `billcomplaints`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `complaintId` | String | yes | unique |
+| `customer` | ObjectId | yes | references Customer |
+| `order` | ObjectId | yes | references Order |
+| `txnRefId` | String | yes |  |
+| `disposition` | String | yes |  |
+| `description` | String | yes |  |
+| `status` | String | no | default REGISTERED |
+| `assignedTo` | String | no |  |
+| `remarks` | String | no |  |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+
+Additional indexes:
+
+- `{"complaintId":1}` (unique)
+- `{"customer":1,"createdAt":-1}`
+
+## BillerCatalogue
+
+Collection: `billercatalogues`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `_id` | String | no |  |
+| `billers` | Mixed | yes |  |
+| `syncedAt` | Date | yes |  |
+
 ## Counter
 
 Collection: `counters`
@@ -221,7 +255,7 @@ Collection: `orders`
 | `reference` | String | yes | unique |
 | `customer` | ObjectId | yes | references Customer |
 | `type` | String | yes | one of FLIGHT, BUS, RECHARGE, BILL |
-| `status` | String | no | one of PENDING_PAYMENT, CONFIRMED, CANCELLED; default PENDING_PAYMENT |
+| `status` | String | no | one of PENDING_PAYMENT, PROCESSING, CONFIRMED, FAILED, CANCELLED; default PENDING_PAYMENT |
 | `amountPaise` | Number | yes |  |
 | `discountPaise` | Number | no | default 0 |
 | `offerCode` | String | no |  |
@@ -347,6 +381,30 @@ Additional indexes:
 - `{"createdAt":-1}`
 - `{"email":1}` (unique)
 - `{"mobile":1}` (unique)
+
+## Payment
+
+Collection: `payments`
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `gatewayOrderId` | String | yes | unique |
+| `order` | ObjectId | yes | references Order |
+| `customer` | ObjectId | yes | references Customer |
+| `amountPaise` | Number | yes |  |
+| `status` | String | no | one of INITIATED, SUCCESS, FAILED, REFUND_DUE; default INITIATED |
+| `trackingId` | String | no |  |
+| `bankRefNo` | String | no |  |
+| `paymentMode` | String | no |  |
+| `gatewayStatus` | String | no |  |
+| `_id` | ObjectId | no |  |
+| `createdAt` | Date | no |  |
+| `updatedAt` | Date | no |  |
+
+Additional indexes:
+
+- `{"gatewayOrderId":1}` (unique)
+- `{"order":1}`
 
 ## Permission
 

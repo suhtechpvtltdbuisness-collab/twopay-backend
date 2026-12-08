@@ -1,7 +1,11 @@
 import mongoose from 'mongoose';
 
 export const ORDER_TYPES = ['FLIGHT', 'BUS', 'RECHARGE', 'BILL'];
-export const ORDER_STATUSES = ['PENDING_PAYMENT', 'CONFIRMED', 'CANCELLED'];
+
+// A mobile recharge paid through Bharat Connect is a BILL order that customers still see as a recharge.
+export const RECHARGE_CATEGORY = 'mobile-prepaid';
+export const offerServiceFor = (type, category) => (category === RECHARGE_CATEGORY ? 'RECHARGE' : type);
+export const ORDER_STATUSES = ['PENDING_PAYMENT', 'PROCESSING', 'CONFIRMED', 'FAILED', 'CANCELLED'];
 
 /** One booking, recharge or bill payment. All money is integer paise. */
 const orderSchema = new mongoose.Schema(

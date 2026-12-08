@@ -164,3 +164,25 @@ describe('coupons', () => {
     });
   });
 });
+
+describe('coupons offered for an order', () => {
+  it('lists only this service, prices each one and locks those below the minimum', async () => {
+    const { Offer } = await import('../src/modules/offers/offer.model.js');
+    await Offer.deleteMany({});
+    const base = { title: 'Test offer', service: 'RECHARGE', discountType: 'FLAT' };
+    await Offer.create([
+      { ...base, code: 'SMALL', value: 1000 },
+      { ...base, code: 'BIG', value: 5000 },
+      { ...base, code: 'LOCKED', value: 9000, minAmountPaise: 50000 },
+      { ...base, code: 'OLD', value: 9000, validTill: new Date(Date.now() - 1000) },
+      { ...base, code: 'FLIGHTONLY', value: 9000, service: 'FLIGHT' },
+    ]);
+    const { id } = (await post('/b2c/recharge/orders', { mobile: '9876543210', operatorId: 'airtel', planId: 'p299' }).expect(201)).body.data;
+    const list = (await ctx.api().get(`/api/v1/b2c/orders/${id}/offers`).set(customer).expect(200)).body.data;
+    expect(list.map((o) => [o.code, o.applicable, o.discountPaise])).toEqual([
+      ['BIG', true, 5000],
+      ['SMALL', true, 1000],
+      ['LOCKED', false, 0],
+    ]);
+  });
+});

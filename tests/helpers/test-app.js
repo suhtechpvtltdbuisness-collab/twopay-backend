@@ -58,7 +58,7 @@ export function buildTestApp({ env: envOverrides = {}, overrides = {} } = {}) {
     },
   });
   const routes = apiRoutes(container, { healthChecks: { mongodb: pingMongo } });
-  const app = createApp({ env, logger, store, routes, guards: container.guards });
+  const app = createApp({ env, logger, store, routes, guards: container.guards, payments: container.payments });
   return { app, env, store, container, outbox, api: () => request(app) };
 }
 

@@ -6291,6 +6291,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** none
 - **Required permission:** none
 - **Headers:** `X-Request-Id` (optional)
+- **Notes:** All Bharat Connect categories. `billerCount` 0 means no biller is available in it yet.
 
 **200 success: `data` schema**
 
@@ -6298,7 +6299,26 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 {
   "type": "array",
   "items": {
-    "type": "string"
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "billerCount": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "billerCount"
+    ],
+    "additionalProperties": false
   }
 }
 ```
@@ -6319,7 +6339,8 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 
 | Parameter | In | Required | Schema |
 |---|---|---|---|
-| `category` | query | yes | `{"type":"string","maxLength":30}` |
+| `category` | query | no | `{"type":"string","maxLength":40}` |
+| `q` | query | no | `{"type":"string","maxLength":60}` |
 
 **200 success: `data` schema**
 
@@ -6360,6 +6381,120 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 | 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
 
+## Biller fields and rules
+
+`GET /api/v1/b2c/bills/billers/{id}`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+- **Notes:** Build the form from `inputs`. `fetchRequirement` MANDATORY or OPTIONAL: fetch the bill. `quickPay`: the amount can be paid directly. `validationRequirement` MANDATORY: validate before creating the order.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","minLength":3,"maxLength":40}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": {}
+      }
+    }
+  },
+  "required": [
+    "id",
+    "inputs"
+  ],
+  "additionalProperties": {}
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Plans of a biller
+
+`GET /api/v1/b2c/bills/billers/{id}/plans`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+- **Notes:** Empty when the biller has no plans.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","minLength":3,"maxLength":40}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "category": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "amountPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "description": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "category",
+      "name",
+      "amountPaise",
+      "description"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 404 | `NOT_FOUND`: Resource not found |
+| 422 | `BILLER_REJECTED`: The biller could not process this request |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
 ## Fetch a bill
 
 `POST /api/v1/b2c/bills/fetch`
@@ -6367,13 +6502,19 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Send `params` as `[{name, value}]` using the names from the biller (`consumerNumber` is a shortcut for a biller with one field). All money is in paise. `mobile` defaults to the signed-in number.
 
 **Example request body**
 
 ```json
 {
   "billerId": "mock-electricity",
-  "consumerNumber": "102345678"
+  "params": [
+    {
+      "name": "Consumer / CA number",
+      "value": "102345678"
+    }
+  ]
 }
 ```
 
@@ -6385,17 +6526,43 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
   "properties": {
     "billerId": {
       "type": "string",
+      "minLength": 3,
       "maxLength": 40
+    },
+    "params": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": false
+      }
     },
     "consumerNumber": {
       "type": "string",
-      "minLength": 3,
-      "maxLength": 30
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
     }
   },
   "required": [
-    "billerId",
-    "consumerNumber"
+    "billerId"
   ],
   "additionalProperties": false
 }
@@ -6428,25 +6595,151 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
 | 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
 | 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 422 | `BILLER_REJECTED`: The biller could not process this request |
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 | 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
 
-## Pay a fetched bill
+## Validate biller details
+
+`POST /api/v1/b2c/bills/validate`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** For billers that cannot be fetched but check the number first, such as prepaid. Pass `validationId` when creating the order.
+
+**Example request body**
+
+```json
+{
+  "billerId": "mock-prepaid",
+  "params": [
+    {
+      "name": "Mobile Number",
+      "value": "9876543210"
+    }
+  ]
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "billerId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 40
+    },
+    "params": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "consumerNumber": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
+    }
+  },
+  "required": [
+    "billerId"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "validationId": {
+      "type": "string"
+    },
+    "additionalInfo": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "validationId",
+    "additionalInfo"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 422 | `BILLER_REJECTED`: The biller could not process this request |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Create a bill payment
 
 `POST /api/v1/b2c/bills/orders`
 
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
-- **Notes:** Creates an order awaiting payment. The receipt is `GET /b2c/orders/:id`. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.
+- **Notes:** Creates an order awaiting payment. Either send `quoteId` from fetch, or pay directly with `billerId`, `params` (or `validationId`) and `amountPaise` or `planId`. `amountOptions` are option names from the fetched bill. The receipt is `GET /b2c/orders/:id`. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.
 
 **Example request body**
 
 ```json
 {
-  "quoteId": "from-fetch"
+  "quoteId": "from-fetch",
+  "paymentMode": "UPI"
 }
 ```
 
@@ -6461,15 +6754,74 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "minLength": 8,
       "maxLength": 40
     },
+    "validationId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 40
+    },
+    "billerId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 40
+    },
+    "params": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
+    },
+    "planId": {
+      "type": "string",
+      "maxLength": 30
+    },
+    "amountPaise": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 1000000000
+    },
+    "amountOptions": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 100
+      }
+    },
+    "paymentMode": {
+      "type": "string",
+      "maxLength": 30
+    },
+    "remitterName": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
     "offerCode": {
       "type": "string",
       "minLength": 3,
       "maxLength": 20
     }
   },
-  "required": [
-    "quoteId"
-  ],
   "additionalProperties": false
 }
 ```
@@ -6605,9 +6957,524 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
 | 409 | `OFFER_NOT_APPLICABLE`: This offer cannot be applied |
 | 410 | `QUOTE_EXPIRED`: This price is no longer available |
 | 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Check a bill payment
+
+`GET /api/v1/b2c/bills/orders/{id}/status`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** For an order still PROCESSING, asks the bill network again. Do not call it more than needed; Bharat Connect suggests 15 minutes after payment.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f0-9]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "reference": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "amountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "discountPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "payablePaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "totalPaise": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "offerCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "travelAt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "providerReference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "isMock": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "type": "string"
+    },
+    "refund": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "amountPaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "feePaise": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "amountPaise",
+            "feePaise",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "reference",
+    "type",
+    "status",
+    "amountPaise",
+    "discountPaise",
+    "payablePaise",
+    "totalPaise",
+    "offerCode",
+    "details",
+    "travelAt",
+    "providerReference",
+    "isMock",
+    "expiresAt",
+    "refund",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 422 | `BILLER_REJECTED`: The biller could not process this request |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Search my bill payments
+
+`GET /api/v1/b2c/bills/transactions`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** By BBPS transaction id, or by date range (YYYY-MM-DD). Only the signed-in, OTP verified mobile number is searched.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `txnRefId` | query | no | `{"type":"string","pattern":"^[A-Za-z0-9]{12,20}$"}` |
+| `from` | query | no | `{"type":"string","format":"date","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))$"}` |
+| `to` | query | no | `{"type":"string","format":"date","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "orderId": {
+        "type": "string"
+      },
+      "agentId": {
+        "type": "string"
+      },
+      "amountPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "billerId": {
+        "type": "string"
+      },
+      "billerName": {
+        "type": "string"
+      },
+      "txnDate": {
+        "type": "string"
+      },
+      "txnRefId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "txnStatus": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "orderId",
+      "agentId",
+      "amountPaise",
+      "billerId",
+      "billerName",
+      "txnDate",
+      "txnRefId",
+      "txnStatus"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Complaint reasons
+
+`GET /api/v1/b2c/bills/complaint-dispositions`
+
+- **Authentication:** none
+- **Required permission:** none
+- **Headers:** `X-Request-Id` (optional)
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "string"
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Register a bill complaint
+
+`POST /api/v1/b2c/bills/complaints`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+
+**Example request body**
+
+```json
+{
+  "txnRefId": "CC010000000000000000",
+  "disposition": "Transaction Successful, Amount Debited but services not received",
+  "description": "Paid but the service is not restored"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "txnRefId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]{12,20}$"
+    },
+    "disposition": {
+      "type": "string",
+      "enum": [
+        "Transaction Successful, Amount Debited but services not received",
+        "Transaction Successful, Amount Debited but Service Disconnected or Service Stopped",
+        "Transaction Successful, Amount Debited but Late Payment Surcharge Charges add in next bill",
+        "Erroneously paid in wrong account",
+        "Duplicate Payment",
+        "Erroneously paid the wrong amount",
+        "Payment information not received from Biller or Delay in receiving payment information from the Biller",
+        "Bill Paid but Amount not adjusted or still showing due amount"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 250
+    }
+  },
+  "required": [
+    "txnRefId",
+    "disposition",
+    "description"
+  ],
+  "additionalProperties": false
+}
+```
+
+**201 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "complaintId": {
+      "type": "string"
+    },
+    "txnRefId": {
+      "type": "string"
+    },
+    "disposition": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "assignedTo": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "remarks": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "complaintId",
+    "txnRefId",
+    "disposition",
+    "description",
+    "status",
+    "assignedTo",
+    "remarks",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 422 | `BILLER_REJECTED`: The biller could not process this request |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## My bill complaints
+
+`GET /api/v1/b2c/bills/complaints`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "complaintId": {
+        "type": "string"
+      },
+      "txnRefId": {
+        "type": "string"
+      },
+      "disposition": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "assignedTo": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "remarks": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "createdAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "complaintId",
+      "txnRefId",
+      "disposition",
+      "description",
+      "status",
+      "assignedTo",
+      "remarks",
+      "createdAt"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Track a complaint
+
+`GET /api/v1/b2c/bills/complaints/{complaintId}`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `complaintId` | path | yes | `{"type":"string","pattern":"^[A-Za-z0-9]{6,30}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "complaintId": {
+      "type": "string"
+    },
+    "txnRefId": {
+      "type": "string"
+    },
+    "disposition": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "assignedTo": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "remarks": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "complaintId",
+    "txnRefId",
+    "disposition",
+    "description",
+    "status",
+    "assignedTo",
+    "remarks",
+    "createdAt"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 422 | `BILLER_REJECTED`: The biller could not process this request |
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 | 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
@@ -6915,6 +7782,76 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
 | 404 | `NOT_FOUND`: Resource not found |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Coupons for this order
+
+`GET /api/v1/b2c/orders/{id}/offers`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Only coupons of the same service that are active and not expired. `discountPaise` is the saving on this order. Show those with `applicable: false` as locked, then apply one with `apply-offer`.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "discountPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "applicable": {
+        "type": "boolean"
+      },
+      "minAmountPaise": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "validTill": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "code",
+      "title",
+      "discountPaise",
+      "applicable",
+      "minAmountPaise",
+      "validTill"
+    ],
+    "additionalProperties": false
+  }
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 
@@ -7249,7 +8186,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
-- **Notes:** Stands in for the payment gateway, which is not integrated yet. Works only with the mock supplier outside production. Do not build the final UI on it.
+- **Notes:** Stands in for the payment gateway, which is not integrated yet. Works only with test suppliers outside production. A bill order may answer PROCESSING or FAILED. Do not build the final UI on it.
 
 | Parameter | In | Required | Schema |
 |---|---|---|---|
@@ -7773,7 +8710,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | `from` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
 | `to` | query | no | `{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))T(?:(?:[01]\\d\|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z\|([+-](?:[01]\\d\|2[0-3]):[0-5]\\d)))$"}` |
 | `type` | query | no | `{"type":"string","enum":["FLIGHT","BUS","RECHARGE","BILL"]}` |
-| `status` | query | no | `{"type":"string","enum":["PENDING_PAYMENT","CONFIRMED","CANCELLED"]}` |
+| `status` | query | no | `{"type":"string","enum":["PENDING_PAYMENT","PROCESSING","CONFIRMED","FAILED","CANCELLED"]}` |
 | `refundStatus` | query | no | `{"type":"string","enum":["PENDING","PROCESSED"]}` |
 
 **200 success: `data` schema**
@@ -8059,6 +8996,57 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 404 | `NOT_FOUND`: Resource not found |
 | 429 | `RATE_LIMITED`: Too many requests |
 | 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Pay an order with CCAvenue
+
+`POST /api/v1/b2c/orders/{id}/pay`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Returns a form. Submit `fields` to `action` with a normal HTML POST (not fetch). CCAvenue sends the customer back to the order or bill receipt with `?payment=success|failed|refund`. Always read the order status from the API; do not trust the query string.
+
+| Parameter | In | Required | Schema |
+|---|---|---|---|
+| `id` | path | yes | `{"type":"string","pattern":"^[a-f\\d]{24}$"}` |
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string"
+    },
+    "fields": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "action",
+    "fields"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 404 | `NOT_FOUND`: Resource not found |
+| 409 | `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status |
+| 429 | `RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
 
 ## Current offers
 

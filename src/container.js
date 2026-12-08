@@ -1,3 +1,5 @@
+import { createBillpay } from './integrations/billpay/index.js';
+import { createCcAvenue } from './integrations/payments/ccavenue.js';
 import { createEmailSender } from './integrations/email/index.js';
 import { createSmsSender } from './integrations/sms/index.js';
 import { createSupplier } from './integrations/suppliers/index.js';
@@ -11,11 +13,14 @@ import { createLoginAttempts } from './modules/auth/login-attempts.js';
 import { createPasswordAuthService } from './modules/auth/password-auth.service.js';
 import { createSessionService } from './modules/auth/session.service.js';
 import { createTokenDelivery } from './modules/auth/token-delivery.js';
+import { createBillService } from './modules/bills/bill.service.js';
+import { createCatalogueCache } from './modules/bills/catalogue-cache.js';
 import { createCaptchaService } from './modules/captcha/captcha.service.js';
 import { createOrderService } from './modules/orders/order.service.js';
 import { createOtpService } from './modules/otp/otp.service.js';
 import { createCustomerService } from './modules/customers/customer.service.js';
 import { createInquiryService } from './modules/partner-inquiries/inquiry.service.js';
+import { createPaymentService } from './modules/payments/payment.service.js';
 import { createPartnerNotifications } from './modules/partners/partner-notifications.js';
 import { createPartnerService } from './modules/partners/partner.service.js';
 import { createAccessService } from './modules/roles/access.service.js';
@@ -44,13 +49,21 @@ export function createContainer({ env, logger, store = createStore(), overrides 
   const otp = createOtpService({ env, logger, store, sms });
   const notifications = createPartnerNotifications({ env, logger, email });
 
+  const billpay = createBillpay(env, { logger, cache: createCatalogueCache(store) });
+  const orders = createOrderService({ env, store, supplier });
+
+  const bills = createBillService({ logger, billpay, orders, sms });
+  const gateway = createCcAvenue(env);
+
   return {
     env,
     store,
     limit,
     audit,
     supplier,
-    orders: createOrderService({ env, store, supplier }),
+    orders,
+    bills,
+    payments: createPaymentService({ env, logger, gateway, billpay, bills, orders }),
     tokens,
     sessions,
     otp,

@@ -20,6 +20,9 @@ export const orderView = z.object({
   createdAt: z.string(),
 });
 
+/** Keeps what the bill network needs, but the client does not, out of responses. */
+const publicDetails = ({ raw: _raw, device: _device, ...details }) => details;
+
 export const toOrder = (o) => ({
   id: String(o._id),
   reference: o.reference,
@@ -31,7 +34,7 @@ export const toOrder = (o) => ({
   // Same value. The B2C site shows `totalPaise`, and otherwise falls back to the undiscounted amount.
   totalPaise: o.amountPaise - o.discountPaise,
   offerCode: o.offerCode ?? null,
-  details: o.details,
+  details: publicDetails(o.details),
   travelAt: o.travelAt?.toISOString() ?? null,
   providerReference: o.providerReference ?? null,
   isMock: o.isMock,

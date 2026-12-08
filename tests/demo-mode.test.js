@@ -1,6 +1,8 @@
+import { Offer } from '../src/modules/offers/offer.model.js';
 import {
   ADMIN_PASSWORD,
   adminPasswordStep,
+  bearer,
   buildTestApp,
   connectTestDependencies,
   createAdmin,
@@ -56,6 +58,53 @@ describe('demo mode', () => {
     expect(listed.body.data.devOtp).toMatch(/^\d{6}$/);
     const other = await adminPasswordStep(ctx);
     expect(other.status).toBe(503);
+  });
+
+  it('completes a flight, a bus, a recharge and a bill with test payments', async () => {
+    const ctx = app();
+    const sent = await sendOtp(ctx, '9123456780').expect(200);
+    const { requestId, devOtp: otp } = sent.body.data;
+    const me = bearer(await ctx.api().post('/api/v1/b2c/auth/verify-otp').send({ requestId, otp }).expect(200));
+    const get = async (path) => (await ctx.api().get(`/api/v1${path}`).set(me).expect(200)).body.data;
+    const post = async (path, body = {}, status = 200) =>
+      (await ctx.api().post(`/api/v1${path}`).set(me).send(body).expect(status)).body.data;
+    const pay = async (order) => (await post(`/b2c/orders/${order.id}/test-confirm`)).status;
+    const date = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
+    const contact = { mobile: '9123456780', email: 'demo@example.com' };
+    const person = { name: 'Demo Person', age: 30, gender: 'MALE' };
+
+    const [flight] = await get(`/b2c/flights/search?from=DEL&to=BOM&date=${date}`);
+    const flightOrder = await post('/b2c/flights/bookings', { quoteId: flight.quoteId, travellers: [person], contact }, 201);
+    // No gateway keys yet: the website falls back to the test payment on this answer.
+    await post(`/b2c/orders/${flightOrder.id}/pay`, {}, 503);
+    expect(await pay(flightOrder)).toBe('CONFIRMED');
+
+    const [bus] = await get(`/b2c/buses/search?from=Delhi&to=Jaipur&date=${date}`);
+    const busOrder = await post('/b2c/buses/bookings', {
+      quoteId: bus.quoteId,
+      boardingPoint: bus.boardingPoints[0],
+      droppingPoint: bus.droppingPoints[0],
+      passengers: [{ ...person, seat: 'L7' }],
+      contact,
+    }, 201);
+    expect(await pay(busOrder)).toBe('CONFIRMED');
+
+    await Offer.create({ code: 'TOPUP', title: 'Recharge off', service: 'RECHARGE', discountType: 'FLAT', value: 1000 });
+    const params = [{ name: 'Mobile Number', value: '9123456780' }];
+    const billerId = 'mock-prepaid-airtel';
+    const { validationId } = await post('/b2c/bills/validate', { billerId, params });
+    const recharge = await post('/b2c/bills/orders', { validationId, planId: '1' }, 201);
+    expect((await get(`/b2c/orders/${recharge.id}/offers`)).map((o) => o.code)).toEqual(['TOPUP']);
+    await post(`/b2c/orders/${recharge.id}/apply-offer`, { code: 'TOPUP' });
+    expect(await pay(recharge)).toBe('CONFIRMED');
+
+    const categories = await get('/b2c/bills/categories');
+    expect(categories.filter((c) => !c.billerCount)).toEqual([]);
+    const bill = await post('/b2c/bills/fetch', { billerId: 'mock-water', consumerNumber: '102345678' });
+    expect(await pay(await post('/b2c/bills/orders', { quoteId: bill.quoteId }, 201))).toBe('CONFIRMED');
+
+    expect((await get('/b2c/orders?type=RECHARGE')).map((o) => o.id)).toEqual([recharge.id]);
+    expect(await get(`/b2c/orders?type=RECHARGE&search=${recharge.reference}`)).toHaveLength(1);
   });
 
   it('serves mock data', async () => {

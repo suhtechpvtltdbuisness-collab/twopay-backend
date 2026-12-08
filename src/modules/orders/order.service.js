@@ -3,7 +3,7 @@ import { AppError } from '../../common/errors/app-error.js';
 import { randomDigits, randomToken } from '../../common/utils/crypto.js';
 import { paginate } from '../../common/utils/paginate.js';
 import { Offer } from '../offers/offer.model.js';
-import { Order } from './order.model.js';
+import { Order, offerServiceFor, RECHARGE_CATEGORY } from './order.model.js';
 
 const QUOTE_TTL = 900;
 const HOLD_TTL = 900;
@@ -33,6 +33,11 @@ export function createOrderService({ env, store, supplier }) {
   const canReprice = (order) => order.status === 'PENDING_PAYMENT' && order.expiresAt > new Date();
   const notRepriceable = () => wrongStatus('Offers can be changed only on an unpaid order that has not expired');
 
+  const discountFor = (offer, amountPaise) => {
+    const raw = offer.discountType === 'FLAT' ? offer.value : Math.floor((amountPaise * offer.value) / 100);
+    return Math.min(raw, offer.maxDiscountPaise ?? raw, amountPaise);
+  };
+
   /** The one place a coupon is checked and priced, before or after the order exists. */
   async function priceOffer(type, amountPaise, code) {
     const offer = await Offer.findOne({ code, active: true });
@@ -42,8 +47,7 @@ export function createOrderService({ env, store, supplier }) {
       amountPaise >= offer.minAmountPaise &&
       (!offer.validTill || offer.validTill > new Date());
     if (!usable) throw new AppError('OFFER_NOT_APPLICABLE');
-    const raw = offer.discountType === 'FLAT' ? offer.value : Math.floor((amountPaise * offer.value) / 100);
-    return { offerCode: offer.code, discountPaise: Math.min(raw, offer.maxDiscountPaise ?? raw, amountPaise) };
+    return { offerCode: offer.code, discountPaise: discountFor(offer, amountPaise) };
   }
 
   const seatsOf = (order) => {
@@ -67,9 +71,38 @@ export function createOrderService({ env, store, supplier }) {
     return { feePaise, amountPaise: paid - feePaise };
   }
 
+  /** Marks a paid flight, bus or recharge order as confirmed and keeps its seats. */
+  async function confirm(customerId, id, providerReference) {
+    const order = await Order.findOneAndUpdate(
+      { _id: id, customer: customerId, status: 'PENDING_PAYMENT', expiresAt: mongoose.trusted({ $gt: new Date() }) },
+      { status: 'CONFIRMED', providerReference },
+      { returnDocument: 'after' },
+    );
+    if (!order) {
+      await getOwn(customerId, id);
+      throw wrongStatus('The order is not awaiting payment or has expired');
+    }
+    const seconds = order.travelAt ? Math.ceil((order.travelAt - Date.now()) / 1000) : 0;
+    for (const seat of seatsOf(order)) {
+      await store.set(seatKey(order.details.tripId, seat), String(order._id), Math.max(seconds, HOLD_TTL));
+    }
+    return order;
+  }
+
   return {
     getOwn,
     priceOffer,
+
+    /** After a verified payment. Refuses if the seat hold lapsed and someone else took a seat. */
+    async confirmPaid(customerId, id, paymentReference) {
+      const order = await getOwn(customerId, id);
+      for (const seat of seatsOf(order)) {
+        const holder = await store.get(seatKey(order.details.tripId, seat));
+        if (holder && holder !== String(order._id)) throw new AppError('SEAT_UNAVAILABLE', { message: `Seat ${seat} is no longer available` });
+      }
+      // No real supplier is integrated yet, so the ticket number is the payment reference.
+      return confirm(customerId, id, `PG${paymentReference}`);
+    },
 
     /** Remembers a priced item on the server. Clients send back only its id, never a price. */
     async quote(type, item) {
@@ -94,7 +127,7 @@ export function createOrderService({ env, store, supplier }) {
     /** Gives a quote back when the order could not be created, so the user can pick another seat. */
     restoreQuote: (type, quoteId, item) => store.set(quoteKey(type, quoteId), item, QUOTE_TTL),
 
-    async create(customerId, { type, amountPaise, details, travelAt, seats = [], offer = {} }) {
+    async create(customerId, { type, amountPaise, details, travelAt, seats = [], offer = {}, isMock }) {
       const _id = new mongoose.Types.ObjectId();
       const held = [];
       try {
@@ -114,7 +147,7 @@ export function createOrderService({ env, store, supplier }) {
           ...offer,
           details,
           travelAt,
-          isMock: supplier().isMock,
+          isMock: isMock ?? supplier().isMock,
           expiresAt: new Date(Date.now() + HOLD_TTL * 1000),
         });
       } catch (error) {
@@ -131,20 +164,7 @@ export function createOrderService({ env, store, supplier }) {
     /** DEVELOPMENT AND DEMO ONLY: stands in for a successful payment until a gateway is integrated. */
     async testConfirm(customerId, id) {
       if ((env.NODE_ENV === 'production' && !env.DEMO_MODE) || !supplier().isMock) throw new AppError('FORBIDDEN');
-      const order = await Order.findOneAndUpdate(
-        { _id: id, customer: customerId, status: 'PENDING_PAYMENT', expiresAt: mongoose.trusted({ $gt: new Date() }) },
-        { status: 'CONFIRMED', providerReference: `MOCK${randomDigits(8)}` },
-        { returnDocument: 'after' },
-      );
-      if (!order) {
-        await getOwn(customerId, id);
-        throw wrongStatus('The order is not awaiting payment or has expired');
-      }
-      const seconds = order.travelAt ? Math.ceil((order.travelAt - Date.now()) / 1000) : 0;
-      for (const seat of seatsOf(order)) {
-        await store.set(seatKey(order.details.tripId, seat), String(order._id), Math.max(seconds, HOLD_TTL));
-      }
-      return order;
+      return confirm(customerId, id, `MOCK${randomDigits(8)}`);
     },
 
     async cancellationQuote(customerId, id) {
@@ -163,10 +183,31 @@ export function createOrderService({ env, store, supplier }) {
       return order;
     },
 
+    /** Coupons for this order's service, usable ones first, biggest saving on top. */
+    async offersFor(customerId, id) {
+      const order = await getOwn(customerId, id);
+      if (!canReprice(order)) throw notRepriceable();
+      const offers = await Offer.find({ service: offerServiceFor(order.type, order.details.category), active: true }).sort({ createdAt: -1 }).limit(100);
+      return offers
+        .filter((offer) => !offer.validTill || offer.validTill > new Date())
+        .map((offer) => {
+          const shortByPaise = Math.max(offer.minAmountPaise - order.amountPaise, 0);
+          return {
+            code: offer.code,
+            title: offer.title,
+            discountPaise: shortByPaise ? 0 : discountFor(offer, order.amountPaise),
+            applicable: !shortByPaise,
+            minAmountPaise: offer.minAmountPaise,
+            validTill: offer.validTill?.toISOString() ?? null,
+          };
+        })
+        .sort((a, b) => b.applicable - a.applicable || b.discountPaise - a.discountPaise);
+    },
+
     async applyOffer(customerId, id, code) {
       const order = await getOwn(customerId, id);
       if (!canReprice(order)) throw notRepriceable();
-      const priced = await priceOffer(order.type, order.amountPaise, code);
+      const priced = await priceOffer(offerServiceFor(order.type, order.details.category), order.amountPaise, code);
       const updated = await Order.findOneAndUpdate(
         payable(customerId, id),
         priced,
@@ -189,6 +230,11 @@ export function createOrderService({ env, store, supplier }) {
     },
 
     listOwn(customerId, { type, view, ...query }) {
+      // $and, because a text search uses $or.
+      const ofType = (wanted) => {
+        if (wanted !== 'RECHARGE') return wanted ? { type: wanted } : {};
+        return { $and: [{ $or: [{ type: 'RECHARGE' }, { type: 'BILL', 'details.category': RECHARGE_CATEGORY }] }] };
+      };
       const now = new Date();
       const views = {
         upcoming: { status: 'CONFIRMED', travelAt: mongoose.trusted({ $gt: now }) },
@@ -196,7 +242,7 @@ export function createOrderService({ env, store, supplier }) {
         cancelled: { status: 'CANCELLED' },
       };
       return paginate(Order, query, {
-        filter: { customer: customerId, ...(type ? { type } : {}), ...(view ? views[view] : {}) },
+        filter: { customer: customerId, ...ofType(type), ...(view ? views[view] : {}) },
         searchFields: ['reference'],
       });
     },

@@ -14560,6 +14560,7 @@
           "B2C Bills"
         ],
         "summary": "Bill categories",
+        "description": "All Bharat Connect categories. `billerCount` 0 means no biller is available in it yet.",
         "security": [],
         "parameters": [],
         "responses": {
@@ -14585,7 +14586,26 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "billerCount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "billerCount"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "meta": {
@@ -14671,10 +14691,19 @@
           {
             "name": "category",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 30
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60
             }
           }
         ],
@@ -14815,12 +14844,388 @@
         }
       }
     },
+    "/api/v1/b2c/bills/billers/{id}": {
+      "get": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "Biller fields and rules",
+        "description": "Build the form from `inputs`. `fetchRequirement` MANDATORY or OPTIONAL: fetch the bill. `quickPay`: the amount can be paid directly. `validationRequirement` MANDATORY: validate before creating the order.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name"
+                            ],
+                            "additionalProperties": {}
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "inputs"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/bills/billers/{id}/plans": {
+      "get": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "Plans of a biller",
+        "description": "Empty when the biller has no plans.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "amountPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "category",
+                          "name",
+                          "amountPaise",
+                          "description"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`BILLER_REJECTED`: The biller could not process this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The biller could not process this request",
+                  "error": {
+                    "code": "BILLER_REJECTED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/b2c/bills/fetch": {
       "post": {
         "tags": [
           "B2C Bills"
         ],
         "summary": "Fetch a bill",
+        "description": "Send `params` as `[{name, value}]` using the names from the biller (`consumerNumber` is a shortcut for a biller with one field). All money is in paise. `mobile` defaults to the signed-in number.",
         "security": [
           {
             "b2cAuth": []
@@ -14836,23 +15241,54 @@
                 "properties": {
                   "billerId": {
                     "type": "string",
+                    "minLength": 3,
                     "maxLength": 40
+                  },
+                  "params": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "value": {
+                          "type": "string",
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
                   },
                   "consumerNumber": {
                     "type": "string",
-                    "minLength": 3,
-                    "maxLength": 30
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "mobile": {
+                    "type": "string",
+                    "pattern": "^[6-9]\\d{9}$"
                   }
                 },
                 "required": [
-                  "billerId",
-                  "consumerNumber"
+                  "billerId"
                 ],
                 "additionalProperties": false
               },
               "example": {
                 "billerId": "mock-electricity",
-                "consumerNumber": "102345678"
+                "params": [
+                  {
+                    "name": "Consumer / CA number",
+                    "value": "102345678"
+                  }
+                ]
               }
             }
           }
@@ -14980,6 +15416,24 @@
               }
             }
           },
+          "409": {
+            "description": "`INVALID_STATUS_TRANSITION`: This action is not allowed in the current status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This action is not allowed in the current status",
+                  "error": {
+                    "code": "INVALID_STATUS_TRANSITION",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
           "413": {
             "description": "`PAYLOAD_TOO_LARGE`: Request body is too large",
             "content": {
@@ -14992,6 +15446,348 @@
                   "message": "Request body is too large",
                   "error": {
                     "code": "PAYLOAD_TOO_LARGE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`BILLER_REJECTED`: The biller could not process this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The biller could not process this request",
+                  "error": {
+                    "code": "BILLER_REJECTED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/bills/validate": {
+      "post": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "Validate biller details",
+        "description": "For billers that cannot be fetched but check the number first, such as prepaid. Pass `validationId` when creating the order.",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "billerId": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 40
+                  },
+                  "params": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "value": {
+                          "type": "string",
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "consumerNumber": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "mobile": {
+                    "type": "string",
+                    "pattern": "^[6-9]\\d{9}$"
+                  }
+                },
+                "required": [
+                  "billerId"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "billerId": "mock-prepaid",
+                "params": [
+                  {
+                    "name": "Mobile Number",
+                    "value": "9876543210"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "validationId": {
+                          "type": "string"
+                        },
+                        "additionalInfo": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "validationId",
+                        "additionalInfo"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`INVALID_STATUS_TRANSITION`: This action is not allowed in the current status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This action is not allowed in the current status",
+                  "error": {
+                    "code": "INVALID_STATUS_TRANSITION",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`PAYLOAD_TOO_LARGE`: Request body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Request body is too large",
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`BILLER_REJECTED`: The biller could not process this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The biller could not process this request",
+                  "error": {
+                    "code": "BILLER_REJECTED",
                     "details": []
                   }
                 }
@@ -15060,8 +15856,8 @@
         "tags": [
           "B2C Bills"
         ],
-        "summary": "Pay a fetched bill",
-        "description": "Creates an order awaiting payment. The receipt is `GET /b2c/orders/:id`. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.",
+        "summary": "Create a bill payment",
+        "description": "Creates an order awaiting payment. Either send `quoteId` from fetch, or pay directly with `billerId`, `params` (or `validationId`) and `amountPaise` or `planId`. `amountOptions` are option names from the fetched bill. The receipt is `GET /b2c/orders/:id`. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.",
         "security": [
           {
             "b2cAuth": []
@@ -15080,19 +15876,79 @@
                     "minLength": 8,
                     "maxLength": 40
                   },
+                  "validationId": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 40
+                  },
+                  "billerId": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 40
+                  },
+                  "params": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "value": {
+                          "type": "string",
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "mobile": {
+                    "type": "string",
+                    "pattern": "^[6-9]\\d{9}$"
+                  },
+                  "planId": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "amountPaise": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "amountOptions": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "paymentMode": {
+                    "type": "string",
+                    "maxLength": 30
+                  },
+                  "remitterName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
                   "offerCode": {
                     "type": "string",
                     "minLength": 3,
                     "maxLength": 20
                   }
                 },
-                "required": [
-                  "quoteId"
-                ],
                 "additionalProperties": false
               },
               "example": {
-                "quoteId": "from-fetch"
+                "quoteId": "from-fetch",
+                "paymentMode": "UPI"
               }
             }
           }
@@ -15307,6 +16163,24 @@
               }
             }
           },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
           "409": {
             "description": "`OFFER_NOT_APPLICABLE`: This offer cannot be applied",
             "content": {
@@ -15355,6 +16229,1397 @@
                   "message": "Request body is too large",
                   "error": {
                     "code": "PAYLOAD_TOO_LARGE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/bills/orders/{id}/status": {
+      "get": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "Check a bill payment",
+        "description": "For an order still PROCESSING, asks the bill network again. Do not call it more than needed; Bharat Connect suggests 15 minutes after payment.",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "amountPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "discountPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "payablePaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "totalPaise": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "offerCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "details": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        "travelAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "providerReference": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "isMock": {
+                          "type": "boolean"
+                        },
+                        "expiresAt": {
+                          "type": "string"
+                        },
+                        "refund": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "amountPaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "feePaise": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "status": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "amountPaise",
+                                "feePaise",
+                                "status"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reference",
+                        "type",
+                        "status",
+                        "amountPaise",
+                        "discountPaise",
+                        "payablePaise",
+                        "totalPaise",
+                        "offerCode",
+                        "details",
+                        "travelAt",
+                        "providerReference",
+                        "isMock",
+                        "expiresAt",
+                        "refund",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`BILLER_REJECTED`: The biller could not process this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The biller could not process this request",
+                  "error": {
+                    "code": "BILLER_REJECTED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/bills/transactions": {
+      "get": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "Search my bill payments",
+        "description": "By BBPS transaction id, or by date range (YYYY-MM-DD). Only the signed-in, OTP verified mobile number is searched.",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "txnRefId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{12,20}$"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "orderId": {
+                            "type": "string"
+                          },
+                          "agentId": {
+                            "type": "string"
+                          },
+                          "amountPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "billerId": {
+                            "type": "string"
+                          },
+                          "billerName": {
+                            "type": "string"
+                          },
+                          "txnDate": {
+                            "type": "string"
+                          },
+                          "txnRefId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "txnStatus": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "orderId",
+                          "agentId",
+                          "amountPaise",
+                          "billerId",
+                          "billerName",
+                          "txnDate",
+                          "txnRefId",
+                          "txnStatus"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/bills/complaint-dispositions": {
+      "get": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "Complaint reasons",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/bills/complaints": {
+      "post": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "Register a bill complaint",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "txnRefId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{12,20}$"
+                  },
+                  "disposition": {
+                    "type": "string",
+                    "enum": [
+                      "Transaction Successful, Amount Debited but services not received",
+                      "Transaction Successful, Amount Debited but Service Disconnected or Service Stopped",
+                      "Transaction Successful, Amount Debited but Late Payment Surcharge Charges add in next bill",
+                      "Erroneously paid in wrong account",
+                      "Duplicate Payment",
+                      "Erroneously paid the wrong amount",
+                      "Payment information not received from Biller or Delay in receiving payment information from the Biller",
+                      "Bill Paid but Amount not adjusted or still showing due amount"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 250
+                  }
+                },
+                "required": [
+                  "txnRefId",
+                  "disposition",
+                  "description"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "txnRefId": "CC010000000000000000",
+                "disposition": "Transaction Successful, Amount Debited but services not received",
+                "description": "Paid but the service is not restored"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Complaint registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "complaintId": {
+                          "type": "string"
+                        },
+                        "txnRefId": {
+                          "type": "string"
+                        },
+                        "disposition": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "assignedTo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "remarks": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "complaintId",
+                        "txnRefId",
+                        "disposition",
+                        "description",
+                        "status",
+                        "assignedTo",
+                        "remarks",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`INVALID_STATUS_TRANSITION`: This action is not allowed in the current status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This action is not allowed in the current status",
+                  "error": {
+                    "code": "INVALID_STATUS_TRANSITION",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`PAYLOAD_TOO_LARGE`: Request body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Request body is too large",
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`BILLER_REJECTED`: The biller could not process this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The biller could not process this request",
+                  "error": {
+                    "code": "BILLER_REJECTED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "My bill complaints",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "complaintId": {
+                            "type": "string"
+                          },
+                          "txnRefId": {
+                            "type": "string"
+                          },
+                          "disposition": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "assignedTo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "remarks": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "complaintId",
+                          "txnRefId",
+                          "disposition",
+                          "description",
+                          "status",
+                          "assignedTo",
+                          "remarks",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/bills/complaints/{complaintId}": {
+      "get": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "Track a complaint",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "complaintId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{6,30}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "complaintId": {
+                          "type": "string"
+                        },
+                        "txnRefId": {
+                          "type": "string"
+                        },
+                        "disposition": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "assignedTo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "remarks": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "complaintId",
+                        "txnRefId",
+                        "disposition",
+                        "description",
+                        "status",
+                        "assignedTo",
+                        "remarks",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`BILLER_REJECTED`: The biller could not process this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The biller could not process this request",
+                  "error": {
+                    "code": "BILLER_REJECTED",
                     "details": []
                   }
                 }
@@ -16079,6 +18344,235 @@
         }
       }
     },
+    "/api/v1/b2c/orders/{id}/offers": {
+      "get": {
+        "tags": [
+          "B2C My Account"
+        ],
+        "summary": "Coupons for this order",
+        "description": "Only coupons of the same service that are active and not expired. `discountPaise` is the saving on this order. Show those with `applicable: false` as locked, then apply one with `apply-offer`.",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "discountPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "applicable": {
+                            "type": "boolean"
+                          },
+                          "minAmountPaise": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "validTill": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "title",
+                          "discountPaise",
+                          "applicable",
+                          "minAmountPaise",
+                          "validTill"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`INVALID_STATUS_TRANSITION`: This action is not allowed in the current status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This action is not allowed in the current status",
+                  "error": {
+                    "code": "INVALID_STATUS_TRANSITION",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/b2c/orders/{id}/apply-offer": {
       "post": {
         "tags": [
@@ -16741,7 +19235,7 @@
           "B2C My Account"
         ],
         "summary": "TEST ONLY: confirm without payment",
-        "description": "Stands in for the payment gateway, which is not integrated yet. Works only with the mock supplier outside production. Do not build the final UI on it.",
+        "description": "Stands in for the payment gateway, which is not integrated yet. Works only with test suppliers outside production. A bill order may answer PROCESSING or FAILED. Do not build the final UI on it.",
         "security": [
           {
             "b2cAuth": []
@@ -18229,7 +20723,9 @@
               "type": "string",
               "enum": [
                 "PENDING_PAYMENT",
+                "PROCESSING",
                 "CONFIRMED",
+                "FAILED",
                 "CANCELLED"
               ]
             }
@@ -18780,6 +21276,233 @@
                   "message": "Something went wrong",
                   "error": {
                     "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/orders/{id}/pay": {
+      "post": {
+        "tags": [
+          "B2C Payments"
+        ],
+        "summary": "Pay an order with CCAvenue",
+        "description": "Returns a form. Submit `fields` to `action` with a normal HTML POST (not fetch). CCAvenue sends the customer back to the order or bill receipt with `?payment=success|failed|refund`. Always read the order status from the API; do not trust the query string.",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "action": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "action",
+                        "fields"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NOT_FOUND`: Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Resource not found",
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`INVALID_STATUS_TRANSITION`: This action is not allowed in the current status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This action is not allowed in the current status",
+                  "error": {
+                    "code": "INVALID_STATUS_TRANSITION",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many requests",
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
                     "details": []
                   }
                 }
@@ -30094,6 +32817,7 @@
                   "QUOTE_EXPIRED",
                   "SEAT_UNAVAILABLE",
                   "OFFER_NOT_APPLICABLE",
+                  "BILLER_REJECTED",
                   "PAYLOAD_TOO_LARGE",
                   "ACCOUNT_LOCKED",
                   "RATE_LIMITED",

@@ -86,7 +86,19 @@
       "value": ""
     },
     {
+      "key": "billTxnRefId",
+      "value": ""
+    },
+    {
+      "key": "billerId",
+      "value": "mock-electricity"
+    },
+    {
       "key": "busQuoteId",
+      "value": ""
+    },
+    {
+      "key": "complaintId",
       "value": ""
     },
     {
@@ -5397,7 +5409,7 @@
               "name": "Bill categories",
               "request": {
                 "method": "GET",
-                "description": "**Authentication:** none\n\n**Errors**\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "description": "All Bharat Connect categories. `billerCount` 0 means no biller is available in it yet.\n\n**Authentication:** none\n\n**Errors**\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
                 "auth": {
                   "type": "noauth"
                 },
@@ -5443,6 +5455,76 @@
                     {
                       "key": "category",
                       "value": "electricity"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Biller fields and rules",
+              "request": {
+                "method": "GET",
+                "description": "Build the form from `inputs`. `fetchRequirement` MANDATORY or OPTIONAL: fetch the bill. `quickPay`: the amount can be paid directly. `validationRequirement` MANDATORY: validate before creating the order.\n\n**Authentication:** none\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 404: `NOT_FOUND`: Resource not found\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/billers/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "billers",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{billerId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Plans of a biller",
+              "request": {
+                "method": "GET",
+                "description": "Empty when the biller has no plans.\n\n**Authentication:** none\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 404: `NOT_FOUND`: Resource not found\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/billers/:id/plans",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "billers",
+                    ":id",
+                    "plans"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{billerId}}"
                     }
                   ]
                 }
@@ -5468,7 +5550,7 @@
               ],
               "request": {
                 "method": "POST",
-                "description": "**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "description": "Send `params` as `[{name, value}]` using the names from the biller (`consumerNumber` is a shortcut for a biller with one field). All money is in paise. `mobile` defaults to the signed-in number.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -5487,7 +5569,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"billerId\": \"mock-electricity\",\n  \"consumerNumber\": \"102345678\"\n}",
+                  "raw": "{\n  \"billerId\": \"mock-electricity\",\n  \"params\": [\n    {\n      \"name\": \"Consumer / CA number\",\n      \"value\": \"102345678\"\n    }\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5511,7 +5593,7 @@
               "response": []
             },
             {
-              "name": "Pay a fetched bill",
+              "name": "Validate biller details",
               "event": [
                 {
                   "listen": "test",
@@ -5520,8 +5602,8 @@
                     "exec": [
                       "if (pm.response.code < 300) {",
                       "  const data = pm.response.json().data;",
-                      "  const orderId = data.id;",
-                      "  if (orderId) pm.collectionVariables.set('orderId', orderId);",
+                      "  const billValidationId = data.validationId;",
+                      "  if (billValidationId) pm.collectionVariables.set('billValidationId', billValidationId);",
                       "}"
                     ]
                   }
@@ -5529,7 +5611,7 @@
               ],
               "request": {
                 "method": "POST",
-                "description": "Creates an order awaiting payment. The receipt is `GET /b2c/orders/:id`. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 409: `OFFER_NOT_APPLICABLE`: This offer cannot be applied\n- 410: `QUOTE_EXPIRED`: This price is no longer available\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "description": "For billers that cannot be fetched but check the number first, such as prepaid. Pass `validationId` when creating the order.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -5548,7 +5630,68 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"quoteId\": \"{{billQuoteId}}\"\n}",
+                  "raw": "{\n  \"billerId\": \"mock-prepaid\",\n  \"params\": [\n    {\n      \"name\": \"Mobile Number\",\n      \"value\": \"9876543210\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/validate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "validate"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Create a bill payment",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const orderId = data.id;",
+                      "  if (orderId) pm.collectionVariables.set('orderId', orderId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "description": "Creates an order awaiting payment. Either send `quoteId` from fetch, or pay directly with `billerId`, `params` (or `validationId`) and `amountPaise` or `planId`. `amountOptions` are option names from the fetched bill. The receipt is `GET /b2c/orders/:id`. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `OFFER_NOT_APPLICABLE`: This offer cannot be applied\n- 410: `QUOTE_EXPIRED`: This price is no longer available\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quoteId\": \"{{billQuoteId}}\",\n  \"paymentMode\": \"UPI\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5566,6 +5709,252 @@
                     "b2c",
                     "bills",
                     "orders"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Check a bill payment",
+              "request": {
+                "method": "GET",
+                "description": "For an order still PROCESSING, asks the bill network again. Do not call it more than needed; Bharat Connect suggests 15 minutes after payment.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/orders/:id/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "orders",
+                    ":id",
+                    "status"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{orderId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Search my bill payments",
+              "request": {
+                "method": "GET",
+                "description": "By BBPS transaction id, or by date range (YYYY-MM-DD). Only the signed-in, OTP verified mobile number is searched.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "transactions"
+                  ],
+                  "query": [
+                    {
+                      "key": "txnRefId",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "from",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "to",
+                      "value": "",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Complaint reasons",
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** none\n\n**Errors**\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/complaint-dispositions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "complaint-dispositions"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Register a bill complaint",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const complaintId = data.complaintId;",
+                      "  if (complaintId) pm.collectionVariables.set('complaintId', complaintId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "description": "**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"txnRefId\": \"{{billTxnRefId}}\",\n  \"disposition\": \"Transaction Successful, Amount Debited but services not received\",\n  \"description\": \"Paid but the service is not restored\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/complaints",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "complaints"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "My bill complaints",
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** b2c access token\n\n**Errors**\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/complaints",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "complaints"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Track a complaint",
+              "request": {
+                "method": "GET",
+                "description": "**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/complaints/:complaintId",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "complaints",
+                    ":complaintId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "complaintId",
+                      "value": "{{complaintId}}"
+                    }
                   ]
                 }
               },
@@ -5708,6 +6097,45 @@
               "response": []
             },
             {
+              "name": "Coupons for this order",
+              "request": {
+                "method": "GET",
+                "description": "Only coupons of the same service that are active and not expired. `discountPaise` is the saving on this order. Show those with `applicable: false` as locked, then apply one with `apply-offer`.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/orders/:id/offers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "orders",
+                    ":id",
+                    "offers"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{orderId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
               "name": "Apply a coupon",
               "request": {
                 "method": "POST",
@@ -5801,9 +6229,24 @@
             },
             {
               "name": "TEST ONLY: confirm without payment",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code < 300) {",
+                      "  const data = pm.response.json().data;",
+                      "  const billTxnRefId = data.type === 'BILL' ? data.providerReference : '';",
+                      "  if (billTxnRefId) pm.collectionVariables.set('billTxnRefId', billTxnRefId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
               "request": {
                 "method": "POST",
-                "description": "Stands in for the payment gateway, which is not integrated yet. Works only with the mock supplier outside production. Do not build the final UI on it.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `FORBIDDEN`: You do not have permission to do this; `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "description": "Stands in for the payment gateway, which is not integrated yet. Works only with test suppliers outside production. A bill order may answer PROCESSING or FAILED. Do not build the final UI on it.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `FORBIDDEN`: You do not have permission to do this; `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -6039,6 +6482,50 @@
                     {
                       "key": "id",
                       "value": "{{passengerId}}"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "B2C Payments",
+          "item": [
+            {
+              "name": "Pay an order with CCAvenue",
+              "request": {
+                "method": "POST",
+                "description": "Returns a form. Submit `fields` to `action` with a normal HTML POST (not fetch). CCAvenue sends the customer back to the order or bill receipt with `?payment=success|failed|refund`. Always read the order status from the API; do not trust the query string.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/orders/:id/pay",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "orders",
+                    ":id",
+                    "pay"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{orderId}}"
                     }
                   ]
                 }

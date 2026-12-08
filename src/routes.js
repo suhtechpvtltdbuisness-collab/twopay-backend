@@ -11,6 +11,7 @@ import { offerRoutes } from './modules/offers/offer.routes.js';
 import { orderRoutes } from './modules/orders/order.routes.js';
 import { inquiryRoutes } from './modules/partner-inquiries/inquiry.routes.js';
 import { partnerRoutes } from './modules/partners/partner.routes.js';
+import { paymentRoutes } from './modules/payments/payment.routes.js';
 import { rechargeRoutes } from './modules/recharge/recharge.routes.js';
 import { accessRoutes } from './modules/roles/access.routes.js';
 import { supportRoutes } from './modules/support/support.routes.js';
@@ -37,6 +38,7 @@ export function apiRoutes(container, { healthChecks = {} } = {}) {
     ...rechargeRoutes(container),
     ...billRoutes(container),
     ...orderRoutes(container),
+    ...paymentRoutes(container),
     ...offerRoutes(container),
     ...supportRoutes(container),
     ...contentRoutes(),

@@ -19,7 +19,13 @@ const page = async (result) => {
 };
 
 export function orderRoutes(container) {
-  const { orders } = container;
+  const { env, orders, bills } = container;
+
+  async function testConfirm(customerId, id) {
+    if (env.NODE_ENV === 'production' && !env.DEMO_MODE) throw new AppError('FORBIDDEN');
+    const order = await orders.getOwn(customerId, id);
+    return order.type === 'BILL' ? bills.testPay(order) : orders.testConfirm(customerId, id);
+  }
   const me = (req) => req.auth.account._id;
   const route = (method, path, summary, extra) =>
     defineRoute({ method, path, tag: TAG, summary, auth, ...extra });
@@ -45,6 +51,26 @@ export function orderRoutes(container) {
       handler: async ({ params: { id }, req }) => ({ data: toOrder(await orders.getOwn(me(req), id)) }),
     }),
 
+    route('get', '/b2c/orders/:id/offers', 'Coupons for this order', {
+      description:
+        'Only coupons of the same service that are active and not expired. `discountPaise` is the saving on this order. Show those with `applicable: false` as locked, then apply one with `apply-offer`.',
+      request: { params },
+      success: {
+        data: z.array(
+          z.object({
+            code: z.string(),
+            title: z.string(),
+            discountPaise: z.number().int(),
+            applicable: z.boolean(),
+            minAmountPaise: z.number().int(),
+            validTill: z.string().nullable(),
+          }),
+        ),
+      },
+      errors: ['NOT_FOUND', 'INVALID_STATUS_TRANSITION'],
+      handler: async ({ params: { id }, req }) => ({ data: await orders.offersFor(me(req), id) }),
+    }),
+
     route('post', '/b2c/orders/:id/apply-offer', 'Apply a coupon', {
       request: { params, body: z.strictObject({ code: z.string().trim().toUpperCase().min(3).max(20) }) },
       example: { code: 'FLY500' },
@@ -64,11 +90,11 @@ export function orderRoutes(container) {
 
     route('post', '/b2c/orders/:id/test-confirm', 'TEST ONLY: confirm without payment', {
       description:
-        'Stands in for the payment gateway, which is not integrated yet. Works only with the mock supplier outside production. Do not build the final UI on it.',
+        'Stands in for the payment gateway, which is not integrated yet. Works only with test suppliers outside production. A bill order may answer PROCESSING or FAILED. Do not build the final UI on it.',
       request: { params },
       success: { message: 'Order confirmed (test)', data: orderView },
       errors: ['NOT_FOUND', 'FORBIDDEN', 'INVALID_STATUS_TRANSITION', 'SERVICE_UNAVAILABLE'],
-      handler: async ({ params: { id }, req }) => ({ data: toOrder(await orders.testConfirm(me(req), id)) }),
+      handler: async ({ params: { id }, req }) => ({ data: toOrder(await testConfirm(me(req), id)) }),
     }),
 
     route('get', '/b2c/orders/:id/cancellation', 'Cancellation charge', {
