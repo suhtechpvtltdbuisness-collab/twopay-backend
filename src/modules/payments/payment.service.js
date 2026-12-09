@@ -7,7 +7,7 @@ import { Payment } from './payment.model.js';
 
 const PAY_WINDOW_MS = 15 * 60 * 1000;
 
-const MODES = { 'unified payments': 'UPI', upi: 'UPI', 'debit card': 'Debit Card', 'credit card': 'Credit Card', wallet: 'Wallet' };
+const MODES = { 'unified payments': 'UPI', upi: 'UPI', 'debit card': 'Debit Card', 'credit card': 'Credit Card', 'net banking': 'Internet Banking', 'internet banking': 'Internet Banking', wallet: 'Wallet' };
 
 export function createPaymentService({ env, logger, gateway, billpay, bills, orders }) {
   /** Real money may only buy real things, and test money must never pay a real bill. */

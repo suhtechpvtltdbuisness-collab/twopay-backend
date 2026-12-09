@@ -19,7 +19,7 @@ export function decrypt(hex, workingKey) {
 }
 
 // Opens CCAvenue on the method chosen on the bill page.
-const PAYMENT_OPTIONS = { UPI: 'OPTUPI', 'Debit Card': 'OPTDBCRD', 'Credit Card': 'OPTCRDC', Wallet: 'OPTWLT' };
+const PAYMENT_OPTIONS = { UPI: 'OPTUPI', 'Debit Card': 'OPTDBCRD', 'Credit Card': 'OPTCRDC', 'Internet Banking': 'OPTNBK', Wallet: 'OPTWLT' };
 
 /** Returns null when CCAvenue is not configured; callers then answer 503. */
 export function createCcAvenue(env) {

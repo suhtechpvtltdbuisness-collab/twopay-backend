@@ -18,7 +18,7 @@ export const categoryId = (name = '') => {
 export const CATEGORIES = NAMES.map((name) => ({ id: categoryId(name), name }));
 
 // Website and app (INT/MOB) payments. Internet banking, NEFT and IMPS are disabled by NPCI; cash is for agents.
-const ONLINE_MODES = ['UPI', 'Debit Card', 'Credit Card', 'Wallet', 'Prepaid Card'];
+const ONLINE_MODES = ['UPI', 'Debit Card', 'Credit Card', 'Internet Banking', 'Wallet', 'Prepaid Card'];
 const NO_CREDIT = ['Credit Card', 'Wallet', 'Prepaid Card'];
 
 /** The modes a customer may pay this biller with, with the biller's limits in paise (0 means no limit). */
