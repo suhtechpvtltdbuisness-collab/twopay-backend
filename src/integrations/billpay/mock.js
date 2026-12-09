@@ -50,10 +50,81 @@ const BILLERS = [
   }),
 ];
 
-const PLANS = [
-  { id: '1', category: '28 days', name: 'Rs 299', amountPaise: 29900, description: '1.5 GB/day, unlimited calls' },
-  { id: '2', category: '84 days', name: 'Rs 719', amountPaise: 71900, description: '1.5 GB/day, unlimited calls' },
-];
+// SAMPLE plans for testing the plan screen. They look like real operator plans but are not live
+// prices: real ones come from the Bharat Connect plan service once BillAvenue is connected.
+// Plan 1 is always Rs 299 and plan 2 Rs 719, so tests and demos can rely on them.
+const SAMPLE = {
+  'mock-prepaid': [
+    ['Popular', 299, '28 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Popular', 719, '84 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Popular', 199, '18 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Popular', 349, '28 days · 2 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Unlimited 5G', 399, '28 days · 2.5 GB/day · Unlimited 5G · Unlimited calls'],
+    ['Unlimited 5G', 449, '28 days · 3 GB/day · Unlimited 5G · Unlimited calls'],
+    ['Unlimited 5G', 629, '56 days · 2 GB/day · Unlimited 5G · Unlimited calls'],
+    ['Unlimited 5G', 859, '84 days · 2 GB/day · Unlimited 5G · Unlimited calls'],
+    ['Unlimited 5G', 1199, '84 days · 3 GB/day · Unlimited 5G · Unlimited calls'],
+    ['Data packs', 19, 'Add-on · 1 GB · Valid with your current plan'],
+    ['Data packs', 29, 'Add-on · 2 GB · Valid with your current plan'],
+    ['Data packs', 69, 'Add-on · 6 GB · Valid with your current plan'],
+    ['Data packs', 139, 'Add-on · 12 GB · Valid with your current plan'],
+    ['Talktime', 10, 'Top-up · Balance added as talktime'],
+    ['Talktime', 50, 'Top-up · Balance added as talktime'],
+    ['Talktime', 100, 'Top-up · Balance added as talktime'],
+    ['Annual', 2025, '200 days · 2.5 GB/day · Unlimited 5G · Unlimited calls'],
+    ['Annual', 3599, '365 days · 2.5 GB/day · Unlimited 5G · Unlimited calls'],
+  ],
+  'mock-prepaid-airtel': [
+    ['Popular', 299, '28 days · 1 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Popular', 719, '84 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Popular', 199, '28 days · 2 GB total · Unlimited calls · 300 SMS'],
+    ['Popular', 379, '30 days · 2 GB total · Unlimited calls · 900 SMS'],
+    ['Unlimited 5G', 349, '28 days · 1.5 GB/day · Unlimited 5G · Unlimited calls'],
+    ['Unlimited 5G', 409, '28 days · 2.5 GB/day · Unlimited 5G · Unlimited calls'],
+    ['Unlimited 5G', 549, '56 days · 2 GB/day · Unlimited 5G · Unlimited calls'],
+    ['Unlimited 5G', 859, '84 days · 2 GB/day · Unlimited 5G · Unlimited calls'],
+    ['Data packs', 22, 'Add-on · 1 GB · 1 day'],
+    ['Data packs', 33, 'Add-on · 2 GB · 1 day'],
+    ['Data packs', 121, 'Add-on · 6 GB · 30 days'],
+    ['Talktime', 10, 'Top-up · Balance added as talktime'],
+    ['Talktime', 100, 'Top-up · Balance added as talktime'],
+    ['Talktime', 500, 'Top-up · Balance added as talktime'],
+    ['Annual', 1999, '365 days · 24 GB total · Unlimited calls · 3600 SMS'],
+    ['Annual', 3599, '365 days · 2 GB/day · Unlimited 5G · Unlimited calls'],
+  ],
+  'mock-prepaid-vi': [
+    ['Popular', 299, '28 days · 1 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Popular', 719, '84 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Popular', 199, '18 days · 1 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Popular', 349, '28 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Unlimited', 409, '28 days · 2.5 GB/day · Unlimited calls · Weekend data rollover'],
+    ['Unlimited', 579, '56 days · 1.5 GB/day · Unlimited calls · Weekend data rollover'],
+    ['Unlimited', 859, '84 days · 2 GB/day · Unlimited calls · Weekend data rollover'],
+    ['Data packs', 48, 'Add-on · 3 GB · 1 day'],
+    ['Data packs', 98, 'Add-on · 6 GB · 7 days'],
+    ['Talktime', 20, 'Top-up · Balance added as talktime'],
+    ['Talktime', 100, 'Top-up · Balance added as talktime'],
+    ['Annual', 3499, '365 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
+  ],
+  'mock-prepaid-bsnl': [
+    ['Popular', 299, '30 days · 3 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Popular', 719, '90 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Popular', 107, '35 days · 3 GB total · Unlimited calls'],
+    ['Popular', 199, '30 days · 2 GB/day · Unlimited calls · 100 SMS/day'],
+    ['Validity', 147, '30 days · 10 GB total · Unlimited calls'],
+    ['Validity', 397, '150 days · 2 GB/day for 30 days · Unlimited calls'],
+    ['Data packs', 16, 'Add-on · 2 GB · 1 day'],
+    ['Data packs', 98, 'Add-on · 22 GB · 14 days'],
+    ['Talktime', 10, 'Top-up · Balance added as talktime'],
+    ['Talktime', 100, 'Top-up · Balance added as talktime'],
+    ['Annual', 1999, '365 days · 600 GB total · Unlimited calls · 100 SMS/day'],
+  ],
+};
+
+const plansFor = (billerId) =>
+  (SAMPLE[billerId] ?? SAMPLE['mock-prepaid']).map(([category, rupees, description], index) => ({
+    id: String(index + 1), category, name: `Rs ${rupees}`, amountPaise: rupees * 100, description,
+  }));
 
 const OPTIONS = [
   { name: 'Late Payment Fee', amountPaise: 4000 },
@@ -78,7 +149,7 @@ export function createMockBillpay() {
     channel: 'INT',
     agentId: 'CC01MOCKAGENT0000000',
     billers: async () => BILLERS,
-    plans: async () => PLANS,
+    plans: async (billerId) => plansFor(billerId),
 
     fetch: async ({ biller: chosen }) => ({
       bill: {
