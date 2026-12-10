@@ -80,12 +80,23 @@ describe('CCAvenue payments', () => {
 
   it('pays the bill after the money arrives', async () => {
     const bill = (await post('/b2c/bills/fetch', { billerId: 'mock-electricity', consumerNumber: '102345678' }).expect(200)).body.data;
-    const order = (await post('/b2c/bills/orders', { quoteId: bill.quoteId }).expect(201)).body.data;
+    const order = (await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.quoteId }).expect(201)).body.data;
     const back = await answer((await start(order.id)).request);
     expect(back.headers.location).toContain(`/recharge/bills/receipt/${order.id}`);
     const paid = await read(order.id);
     expect(paid.status).toBe('CONFIRMED');
     expect(paid.providerReference).toMatch(/^CC01/);
+  });
+
+  it('pays with a prepaid card or a wallet, and needs the payer UPI ID for UPI', async () => {
+    const fetchBill = async () => (await post('/b2c/bills/fetch', { billerId: 'mock-electricity', consumerNumber: '102345678' }).expect(200)).body.data;
+    await post('/b2c/bills/orders', { quoteId: (await fetchBill()).quoteId, paymentMode: 'UPI', upiId: undefined }).expect(400);
+    await post('/b2c/bills/orders', { quoteId: (await fetchBill()).quoteId, paymentMode: 'UPI', upiId: 'no-at-sign' }).expect(400);
+    for (const [chosen, ccavenueMode] of [['Prepaid Card', 'Cash Card'], ['Wallet', 'Wallet'], ['Internet Banking', 'Net Banking'], ['Debit Card', 'Debit Card']]) {
+      const order = (await post('/b2c/bills/orders', { quoteId: (await fetchBill()).quoteId, paymentMode: chosen }).expect(201)).body.data;
+      await answer((await start(order.id)).request, { payment_mode: ccavenueMode, card_name: 'Paytm' });
+      expect(await read(order.id)).toMatchObject({ status: 'CONFIRMED', details: { paymentMode: chosen } });
+    }
   });
 
   it('marks money for refund when the price changed while paying', async () => {

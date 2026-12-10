@@ -132,6 +132,8 @@ export function billRoutes({ bills, limit }) {
           amountPaise: amountPaise.optional(),
           amountOptions: z.array(z.string().max(100)).max(10).optional(),
           paymentMode: z.string().max(30).optional(),
+          // Bharat Connect needs the payer's real VPA as the Payment Account Info of a UPI payment.
+          upiId: z.string().trim().max(100).regex(/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/, 'a UPI ID such as name@bank').optional(),
           remitterName: z.string().trim().min(2).max(80).optional(),
           offerCode: offerCode.optional(),
         }),

@@ -93,7 +93,7 @@ describe('demo mode', () => {
     const params = [{ name: 'Mobile Number', value: '9123456780' }];
     const billerId = 'mock-prepaid-airtel';
     const { validationId } = await post('/b2c/bills/validate', { billerId, params });
-    const recharge = await post('/b2c/bills/orders', { validationId, planId: '1' }, 201);
+    const recharge = await post('/b2c/bills/orders', { upiId: 'payer@okaxis', validationId, planId: '1' }, 201);
     expect((await get(`/b2c/orders/${recharge.id}/offers`)).map((o) => o.code)).toEqual(['TOPUP']);
     await post(`/b2c/orders/${recharge.id}/apply-offer`, { code: 'TOPUP' });
     expect(await pay(recharge)).toBe('CONFIRMED');
@@ -101,7 +101,7 @@ describe('demo mode', () => {
     const categories = await get('/b2c/bills/categories');
     expect(categories.filter((c) => !c.billerCount)).toEqual([]);
     const bill = await post('/b2c/bills/fetch', { billerId: 'mock-water', consumerNumber: '102345678' });
-    expect(await pay(await post('/b2c/bills/orders', { quoteId: bill.quoteId }, 201))).toBe('CONFIRMED');
+    expect(await pay(await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.quoteId }, 201))).toBe('CONFIRMED');
 
     expect((await get('/b2c/orders?type=RECHARGE')).map((o) => o.id)).toEqual([recharge.id]);
     expect(await get(`/b2c/orders?type=RECHARGE&search=${recharge.reference}`)).toHaveLength(1);

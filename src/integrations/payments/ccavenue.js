@@ -18,7 +18,8 @@ export function decrypt(hex, workingKey) {
   return Buffer.concat([decipher.update(Buffer.from(hex, 'hex')), decipher.final()]).toString('utf8');
 }
 
-// Opens CCAvenue on the method chosen on the bill page.
+// Opens CCAvenue on the method chosen on the bill page. A prepaid card is paid on CCAvenue's card
+// pages, so that mode opens CCAvenue without a preset tab.
 const PAYMENT_OPTIONS = { UPI: 'OPTUPI', 'Debit Card': 'OPTDBCRD', 'Credit Card': 'OPTCRDC', 'Internet Banking': 'OPTNBK', Wallet: 'OPTWLT' };
 
 /** Returns null when CCAvenue is not configured; callers then answer 503. */
@@ -62,6 +63,8 @@ export function createCcAvenue(env) {
         trackingId: answer.tracking_id,
         bankRefNo: answer.bank_ref_no,
         paymentMode: answer.payment_mode,
+        // The card network, bank or wallet the customer used, such as Paytm for a wallet.
+        cardName: answer.card_name,
       };
     },
   };

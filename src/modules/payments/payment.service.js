@@ -7,7 +7,22 @@ import { Payment } from './payment.model.js';
 
 const PAY_WINDOW_MS = 15 * 60 * 1000;
 
-const MODES = { 'unified payments': 'UPI', upi: 'UPI', 'debit card': 'Debit Card', 'credit card': 'Credit Card', 'net banking': 'Internet Banking', 'internet banking': 'Internet Banking', wallet: 'Wallet' };
+// CCAvenue's payment_mode to the Bharat Connect payment mode. CCAvenue calls prepaid instruments cash cards.
+const MODES = {
+  'unified payments': 'UPI', upi: 'UPI', 'debit card': 'Debit Card', 'credit card': 'Credit Card', 'net banking': 'Internet Banking',
+  'internet banking': 'Internet Banking', wallet: 'Wallet', 'cash card': 'Prepaid Card', 'prepaid card': 'Prepaid Card',
+};
+
+/**
+ * The Payment Account Info Bharat Connect wants for each mode (BillAvenue API spec): the payer's VPA for UPI,
+ * WalletName|MobileNo for a wallet, and txnReferenceId|txnReferenceId for cards and internet banking.
+ * Returns null when it cannot be given truthfully.
+ */
+function accountInfoFor(mode, order, answer) {
+  if (mode === 'UPI') return order.details.upiId ?? null;
+  if (mode === 'Wallet') return `${(answer.cardName || 'CCAvenue').replace(/\|/g, ' ')}|${order.details.accountMobile}`;
+  return `${answer.bankRefNo || answer.trackingId}|${answer.trackingId}`;
+}
 
 export function createPaymentService({ env, logger, gateway, billpay, bills, orders }) {
   /** Real money may only buy real things, and test money must never pay a real bill. */
@@ -62,8 +77,8 @@ export function createPaymentService({ env, logger, gateway, billpay, bills, ord
         return refundDue(payment, order, `${answer.paymentMode} is not allowed for this biller`);
       }
       await Order.updateOne({ _id: order._id }, { $set: { 'details.paymentMode': mode } });
-      const reference = `${answer.bankRefNo || answer.trackingId}`;
-      const accountInfo = mode === 'Wallet' ? `CCAvenue|${order.details.accountMobile}` : `${reference}|${answer.trackingId}`;
+      const accountInfo = accountInfoFor(mode, order, answer);
+      if (!accountInfo) return refundDue(payment, order, 'The UPI ID was not given for this payment');
       await bills.fulfil(await Order.findById(order._id), { mode, accountInfo, referenceId: answer.trackingId });
       return redirect(order, 'success');
     } catch (error) {

@@ -10,7 +10,7 @@ const get = (path, who = me) => ctx.api().get(`/api/v1${path}`).set(bearer(who))
 const post = (path, body = {}, who = me) => ctx.api().post(`/api/v1${path}`).set(bearer(who)).send(body);
 const uat = ['a', 'a b', 'a b c', 'a b c d', 'a b c d e'].map((name, i) => ({ name, value: String((i + 1) * 10) }));
 const fetchBill = async (billerId, extra) => (await post('/b2c/bills/fetch', { billerId, ...extra }).expect(200)).body.data;
-const order = async (body) => (await post('/b2c/bills/orders', body).expect(201)).body.data;
+const order = async (body) => (await post('/b2c/bills/orders', { upiId: 'payer@okaxis', ...body }).expect(201)).body.data;
 const confirm = async (id) => (await post(`/b2c/orders/${id}/test-confirm`).expect(200)).body.data;
 
 beforeAll(async () => {
@@ -82,11 +82,11 @@ describe('bill payments (mock network)', () => {
 
   it('refuses a changed amount, bad fields and someone else’s quote', async () => {
     const bill = await fetchBill('mock-electricity', { consumerNumber: '102345678' });
-    await post('/b2c/bills/orders', { quoteId: bill.quoteId }, other).expect(410);
-    await post('/b2c/bills/orders', { quoteId: bill.quoteId, amountPaise: 100 }).expect(400);
-    await post('/b2c/bills/orders', { quoteId: bill.quoteId, paymentMode: 'Cash' }).expect(400);
+    await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.quoteId }, other).expect(410);
+    await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.quoteId, amountPaise: 100 }).expect(400);
+    await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.quoteId, paymentMode: 'Cash' }).expect(400);
     await post('/b2c/bills/fetch', { billerId: 'mock-electricity', params: [] }).expect(400);
-    await post('/b2c/bills/orders', { billerId: 'mock-electricity', amountPaise: 100 }).expect(400);
+    await post('/b2c/bills/orders', { upiId: 'payer@okaxis', billerId: 'mock-electricity', amountPaise: 100 }).expect(400);
     await order({ quoteId: bill.quoteId });
   });
 
@@ -95,7 +95,7 @@ describe('bill payments (mock network)', () => {
     expect((await confirm(quick.id)).status).toBe('CONFIRMED');
 
     const params = [{ name: 'Mobile Number', value: '9876543210' }];
-    await post('/b2c/bills/orders', { billerId: 'mock-prepaid', params, planId: '1' }).expect(400);
+    await post('/b2c/bills/orders', { upiId: 'payer@okaxis', billerId: 'mock-prepaid', params, planId: '1' }).expect(400);
     const { validationId } = (await post('/b2c/bills/validate', { billerId: 'mock-prepaid', params }).expect(200)).body.data;
     expect((await order({ validationId, planId: '1' })).amountPaise).toBe(29900);
 

@@ -298,6 +298,7 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
       const modes = paymentModesFor(biller);
       const mode = body.paymentMode ? modes.find((m) => m.name === body.paymentMode) : modes[0];
       if (!mode) throw invalid('paymentMode', 'this payment mode is not allowed for the biller');
+      if (mode.name === 'UPI' && !body.upiId) throw invalid('upiId', 'enter your UPI ID');
       if (amount.amountPaise < mode.minPaise || (mode.maxPaise && amount.amountPaise > mode.maxPaise)) {
         throw invalid('amountPaise', `must be within the limits for ${mode.name}`);
       }
@@ -331,6 +332,7 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
           amountTags: amount.amountTags.map(({ name: tag, amountPaise }) => ({ name: tag, amountPaise })),
           plan,
           paymentMode: mode.name,
+          ...(mode.name === 'UPI' ? { upiId: body.upiId } : {}),
           channel: billpay().channel,
           // A fetched or validated bill must be paid with the same request id.
           requestId: quoted?.requestId ?? checked?.requestId ?? newRequestId(),
@@ -345,8 +347,8 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
     /** TEST ONLY: pretends the payment gateway collected the money. Never reaches a live biller. */
     async testPay(order) {
       if (!billpay().isSandbox) throw new AppError('FORBIDDEN');
-      const { paymentMode, accountMobile } = order.details;
-      const accountInfo = { UPI: 'success@upi', Wallet: `TestWallet|${accountMobile}` }[paymentMode] ?? '1111|TESTBANK';
+      const { paymentMode, accountMobile, upiId } = order.details;
+      const accountInfo = { UPI: upiId ?? 'success@upi', Wallet: `TestWallet|${accountMobile}` }[paymentMode] ?? '1111|TESTBANK';
       return fulfil(order, { mode: paymentMode, accountInfo, referenceId: `TEST${randomDigits(12)}` });
     },
 

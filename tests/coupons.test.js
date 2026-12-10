@@ -159,7 +159,7 @@ describe('coupons', () => {
       }).expect(201);
       expect(bus.body.data.discountPaise).toBe(2000);
       const bill = await post('/b2c/bills/fetch', { billerId: 'mock-electricity', consumerNumber: '102345678' });
-      const paid = await post('/b2c/bills/orders', { quoteId: bill.body.data.quoteId, offerCode: 'BILL' }).expect(201);
+      const paid = await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.body.data.quoteId, offerCode: 'BILL' }).expect(201);
       expect(paid.body.data.discountPaise).toBe(2000);
     });
   });

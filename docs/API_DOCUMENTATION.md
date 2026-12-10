@@ -6811,6 +6811,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "type": "string",
       "maxLength": 30
     },
+    "upiId": {
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$"
+    },
     "remitterName": {
       "type": "string",
       "minLength": 2,
