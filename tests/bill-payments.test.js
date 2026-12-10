@@ -57,7 +57,7 @@ describe('bill payments (mock network)', () => {
   it('searches and takes a complaint by an OTP verified mobile number', async () => {
     const paid = await confirm((await order({ billerId: 'OTNS00005XXZ43', params: uat, amountPaise: 5000, mobile: '9123456780' })).id);
     // The SMS receipt goes to the number given for SMS, with the B-Connect Txn ID.
-    expect(ctx.outbox.sms.at(-1)).toMatchObject({ to: '+919123456780', message: expect.stringContaining(`B-Connect Txn ID ${paid.providerReference}`) });
+    expect(ctx.outbox.sms.at(-1)).toMatchObject({ to: '+919123456780', message: expect.stringMatching(new RegExp(`^Thank you for payment of Rs \\d+\\.\\d{2} against .+, Consumer no .+, B-connect Txn ID ${paid.providerReference} on .+ vide .+\\.$`)) });
     const today = new Date().toISOString().slice(0, 10);
     const search = (who, extra) => get(`/b2c/bills/transactions?mobile=9123456780&from=${today}&to=${today}${extra}`, who);
 

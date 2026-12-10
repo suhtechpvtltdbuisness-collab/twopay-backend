@@ -127,11 +127,12 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
     if (!updated) return Order.findById(order._id);
     if (updated.status === 'CONFIRMED') {
       const d = updated.details;
-      // Bharat Connect SMS receipt: to the number given for SMS on the payment page, else the account's own.
+      // Bharat Connect SMS receipt, worded exactly as BillAvenue's template. To the number given for SMS
+      // on the payment page, else the account's own.
       await notify(
         d.mobile || d.accountMobile,
         `Thank you for payment of ${rupees(updated.amountPaise - updated.discountPaise)} against ${d.biller}, Consumer no ${d.consumerNumber}, ` +
-          `B-Connect Txn ID ${updated.providerReference} on ${new Date(d.txnAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} vide ${d.paymentMode}.`,
+          `B-connect Txn ID ${updated.providerReference} on ${new Date(d.txnAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} vide ${d.paymentMode}.`,
       );
     }
     return updated;
@@ -429,7 +430,7 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
       });
       await notify(
         order.details.mobile || order.details.accountMobile,
-        `Your Complaint has been registered successfully for B-Connect Txn ID ${txnRefId}. Your Complaint ID is ${complaint.complaintId}. ` +
+        `Your Complaint has been registered successfully for B-connect Txn ID ${txnRefId}. Your Complaint ID is ${complaint.complaintId}. ` +
           'You can track status of your complaint using your Complaint ID.',
       );
       return complaint;
