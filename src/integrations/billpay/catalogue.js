@@ -1,10 +1,10 @@
 /* The Bharat Connect (BBPS) categories every channel must list, and the payment rules per channel. */
 const NAMES = [
   'Agent Collection', 'Broadband Postpaid', 'Cable TV', 'Clubs and Associations', 'Credit Card', 'Donation', 'DTH',
-  'eChallan', 'Education Fees', 'Electricity', 'EV Recharge', 'Fastag', 'Fleet Card Recharge', 'Gas',
+  'eChallan', 'Education Fees', 'Electricity', 'EV Recharge', 'Fastag', 'Fleet Card Recharge', 'Forex', 'Gas',
   'Housing Society', 'Insurance', 'Landline Postpaid', 'Loan Repayment', 'LPG Gas', 'Mobile Postpaid',
   'Mobile Prepaid', 'Municipal Services', 'Municipal Taxes', 'National Pension System', 'NCMC Recharge',
-  'Prepaid Meter', 'Recurring Deposit', 'Rental', 'Subscription', 'Water',
+  'Prepaid Meter', 'Rental', 'Subscription', 'Water',
 ];
 
 // Shorter ids the website already uses in its URLs.

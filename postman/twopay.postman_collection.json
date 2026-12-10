@@ -82,6 +82,10 @@
       "value": ""
     },
     {
+      "key": "billLookupRequestId",
+      "value": ""
+    },
+    {
       "key": "billQuoteId",
       "value": ""
     },
@@ -5755,10 +5759,104 @@
               "response": []
             },
             {
-              "name": "Search my bill payments",
+              "name": "Send an OTP to search by mobile number",
+              "request": {
+                "method": "POST",
+                "description": "Bharat Connect rule: searching transactions, or finding one to complain about, by mobile number needs an OTP sent to that number. `devOtp` appears only for demo numbers.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `OTP_COOLDOWN`: Please wait before requesting another OTP; `OTP_LIMIT_REACHED`: OTP request limit reached; `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mobile\": \"9876543210\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/lookup/send-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "lookup",
+                    "send-otp"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Verify the mobile number OTP",
+              "request": {
+                "method": "POST",
+                "description": "Returns `lookupToken`, valid for 15 minutes. Send it with `mobile` to search transactions or register a complaint.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `INVALID_OTP`: The OTP is incorrect or no longer valid; `OTP_EXPIRED`: The OTP has expired; `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 429: `OTP_ATTEMPTS_EXCEEDED`: Too many incorrect OTP attempts; `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{b2cToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"requestId\": \"{{billLookupRequestId}}\",\n  \"otp\": \"123456\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/b2c/bills/lookup/verify-otp",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "b2c",
+                    "bills",
+                    "lookup",
+                    "verify-otp"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Search bill payments",
               "request": {
                 "method": "GET",
-                "description": "By BBPS transaction id, or by date range (YYYY-MM-DD). Only the signed-in, OTP verified mobile number is searched.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "description": "Either `txnRefId` (B-Connect transaction id), or `mobile` + `from` + `to` (YYYY-MM-DD) + `lookupToken` from the mobile number OTP.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `INVALID_OTP`: The OTP is incorrect or no longer valid; `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -5785,6 +5883,16 @@
                   "query": [
                     {
                       "key": "txnRefId",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "mobile",
+                      "value": "",
+                      "disabled": true
+                    },
+                    {
+                      "key": "lookupToken",
                       "value": "",
                       "disabled": true
                     },
@@ -5847,7 +5955,7 @@
               ],
               "request": {
                 "method": "POST",
-                "description": "**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "description": "**Authentication:** b2c access token\n\n**Errors**\n- 400: `INVALID_OTP`: The OTP is incorrect or no longer valid; `VALIDATION_ERROR`: Validation failed; `INVALID_JSON`: Request body is not valid JSON; `UNSAFE_INPUT`: Request contains disallowed keys\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 409: `INVALID_STATUS_TRANSITION`: This action is not allowed in the current status\n- 413: `PAYLOAD_TOO_LARGE`: Request body is too large\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -5925,7 +6033,7 @@
               "name": "Track a complaint",
               "request": {
                 "method": "GET",
-                "description": "**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "description": "Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -5949,6 +6057,13 @@
                     "bills",
                     "complaints",
                     ":complaintId"
+                  ],
+                  "query": [
+                    {
+                      "key": "complaintType",
+                      "value": "",
+                      "disabled": true
+                    }
                   ],
                   "variable": [
                     {

@@ -16618,13 +16618,451 @@
         }
       }
     },
+    "/api/v1/b2c/bills/lookup/send-otp": {
+      "post": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "Send an OTP to search by mobile number",
+        "description": "Bharat Connect rule: searching transactions, or finding one to complain about, by mobile number needs an OTP sent to that number. `devOtp` appears only for demo numbers.",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mobile": {
+                    "type": "string",
+                    "pattern": "^[6-9]\\d{9}$"
+                  }
+                },
+                "required": [
+                  "mobile"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "mobile": "9876543210"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OTP sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "expiresInSeconds": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "resendAfterSeconds": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "devOtp": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId",
+                        "expiresInSeconds",
+                        "resendAfterSeconds"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Validation failed",
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`PAYLOAD_TOO_LARGE`: Request body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Request body is too large",
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`OTP_COOLDOWN`: Please wait before requesting another OTP<br>`OTP_LIMIT_REACHED`: OTP request limit reached<br>`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Please wait before requesting another OTP",
+                  "error": {
+                    "code": "OTP_COOLDOWN",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Service is temporarily unavailable",
+                  "error": {
+                    "code": "SERVICE_UNAVAILABLE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/b2c/bills/lookup/verify-otp": {
+      "post": {
+        "tags": [
+          "B2C Bills"
+        ],
+        "summary": "Verify the mobile number OTP",
+        "description": "Returns `lookupToken`, valid for 15 minutes. Send it with `mobile` to search transactions or register a complaint.",
+        "security": [
+          {
+            "b2cAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 64
+                  },
+                  "otp": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "otp"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "requestId": "{{billLookupRequestId}}",
+                "otp": "123456"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mobile number verified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "mobile": {
+                          "type": "string"
+                        },
+                        "lookupToken": {
+                          "type": "string"
+                        },
+                        "expiresInSeconds": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "mobile",
+                        "lookupToken",
+                        "expiresInSeconds"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PaginationMeta"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`INVALID_OTP`: The OTP is incorrect or no longer valid<br>`OTP_EXPIRED`: The OTP has expired<br>`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The OTP is incorrect or no longer valid",
+                  "error": {
+                    "code": "INVALID_OTP",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Authentication is required",
+                  "error": {
+                    "code": "AUTH_REQUIRED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ACCOUNT_DISABLED`: This account is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "This account is not active",
+                  "error": {
+                    "code": "ACCOUNT_DISABLED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`PAYLOAD_TOO_LARGE`: Request body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Request body is too large",
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`OTP_ATTEMPTS_EXCEEDED`: Too many incorrect OTP attempts<br>`RATE_LIMITED`: Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Too many incorrect OTP attempts",
+                  "error": {
+                    "code": "OTP_ATTEMPTS_EXCEEDED",
+                    "details": []
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Something went wrong",
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "details": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/b2c/bills/transactions": {
       "get": {
         "tags": [
           "B2C Bills"
         ],
-        "summary": "Search my bill payments",
-        "description": "By BBPS transaction id, or by date range (YYYY-MM-DD). Only the signed-in, OTP verified mobile number is searched.",
+        "summary": "Search bill payments",
+        "description": "Either `txnRefId` (B-Connect transaction id), or `mobile` + `from` + `to` (YYYY-MM-DD) + `lookupToken` from the mobile number OTP.",
         "security": [
           {
             "b2cAuth": []
@@ -16638,6 +17076,25 @@
             "schema": {
               "type": "string",
               "pattern": "^[A-Za-z0-9]{12,20}$"
+            }
+          },
+          {
+            "name": "mobile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[6-9]\\d{9}$"
+            }
+          },
+          {
+            "name": "lookupToken",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 100
             }
           },
           {
@@ -16745,7 +17202,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_ERROR`: Validation failed",
+            "description": "`INVALID_OTP`: The OTP is incorrect or no longer valid<br>`VALIDATION_ERROR`: Validation failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -16753,9 +17210,9 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Validation failed",
+                  "message": "The OTP is incorrect or no longer valid",
                   "error": {
-                    "code": "VALIDATION_ERROR",
+                    "code": "INVALID_OTP",
                     "details": []
                   }
                 }
@@ -16962,6 +17419,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "complaintType": {
+                    "type": "string",
+                    "const": "Transaction"
+                  },
                   "txnRefId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{12,20}$"
@@ -16983,6 +17444,15 @@
                     "type": "string",
                     "minLength": 5,
                     "maxLength": 250
+                  },
+                  "mobile": {
+                    "type": "string",
+                    "pattern": "^[6-9]\\d{9}$"
+                  },
+                  "lookupToken": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -17082,7 +17552,7 @@
             }
           },
           "400": {
-            "description": "`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
+            "description": "`INVALID_OTP`: The OTP is incorrect or no longer valid<br>`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys",
             "content": {
               "application/json": {
                 "schema": {
@@ -17090,9 +17560,9 @@
                 },
                 "example": {
                   "success": false,
-                  "message": "Validation failed",
+                  "message": "The OTP is incorrect or no longer valid",
                   "error": {
-                    "code": "VALIDATION_ERROR",
+                    "code": "INVALID_OTP",
                     "details": []
                   }
                 }
@@ -17439,6 +17909,7 @@
           "B2C Bills"
         ],
         "summary": "Track a complaint",
+        "description": "Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only.",
         "security": [
           {
             "b2cAuth": []
@@ -17452,6 +17923,15 @@
             "schema": {
               "type": "string",
               "pattern": "^[A-Za-z0-9]{6,30}$"
+            }
+          },
+          {
+            "name": "complaintType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "Transaction"
             }
           }
         ],

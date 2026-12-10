@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { AppError } from '../../common/errors/app-error.js';
-import { randomDigits } from '../../common/utils/crypto.js';
+import { hmac, randomDigits, safeEqual } from '../../common/utils/crypto.js';
 import { newRequestId } from '../../integrations/billpay/billavenue.js';
 import { CATEGORIES, optionKind, paymentModesFor } from '../../integrations/billpay/catalogue.js';
 import { Order, offerServiceFor } from '../orders/order.model.js';
@@ -8,11 +8,29 @@ import { BillComplaint } from './bill.model.js';
 
 const IMMEDIATE_COMPLAINT = ['fastag', 'dth', 'mobile-prepaid'];
 const COMPLAINT_WAIT_MS = 24 * 60 * 60 * 1000;
+// After the OTP, the mobile number may be searched for this long.
+const LOOKUP_TTL_MS = 15 * 60 * 1000;
 
 const invalid = (field, message) => new AppError('VALIDATION_ERROR', { details: [{ field: `body.${field}`, message }] });
 const rupees = (paise) => `Rs ${(paise / 100).toFixed(2)}`;
 
-export function createBillService({ logger, billpay, orders, sms }) {
+export function createBillService({ env, logger, billpay, orders, sms, otp }) {
+  // A lookup token proves that this customer verified this mobile number by OTP a moment ago.
+  const lookupSignature = (customerId, mobile, expires) =>
+    hmac(env.OTP_HASH_SECRET, `bill-lookup:${customerId}:${mobile}:${expires}`);
+
+  function lookupMobile(customerId, { mobile, lookupToken }) {
+    const [expires, signature] = String(lookupToken ?? '').split('.');
+    const valid =
+      mobile && Number(expires) > Date.now() && signature && safeEqual(signature, lookupSignature(String(customerId), mobile, expires));
+    if (!valid) throw new AppError('INVALID_OTP', { message: 'Verify the mobile number with an OTP first' });
+    return mobile;
+  }
+
+  /** Bill payments made with this mobile number, by anyone: the OTP proved the number is theirs. */
+  // Used inside a trusted filter; the mobile number was checked against a 10 digit pattern by the route.
+  const byMobile = (mobile) => ({ $or: [{ 'details.accountMobile': mobile }, { 'details.mobile': mobile }] });
+
   async function findBiller(id) {
     const biller = (await billpay().billers()).find((b) => b.id === id);
     if (!biller) throw new AppError('NOT_FOUND', { message: 'Biller not found' });
@@ -112,7 +130,7 @@ export function createBillService({ logger, billpay, orders, sms }) {
       await notify(
         d.accountMobile,
         `Thank you for payment of ${rupees(updated.amountPaise - updated.discountPaise)} against ${d.biller}, Consumer no ${d.consumerNumber}, ` +
-          `B-Connect Txn id ${updated.providerReference} on ${new Date(d.txnAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} vide ${d.paymentMode}.`,
+          `B-Connect Txn ID ${updated.providerReference} on ${new Date(d.txnAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} vide ${d.paymentMode}.`,
       );
     }
     return updated;
@@ -339,17 +357,37 @@ export function createBillService({ logger, billpay, orders, sms }) {
       return settle(order, await billpay().status(order.details.requestId));
     },
 
-    transactions(customerId, { txnRefId, from, to }) {
+    sendLookupOtp(mobile, meta) {
+      return otp.send({ countryCode: '+91', mobile }, meta);
+    },
+
+    async verifyLookupOtp(customerId, { requestId, otp: code }) {
+      const record = await otp.verify({ requestId, otp: code });
+      const expires = String(Date.now() + LOOKUP_TTL_MS);
+      return {
+        mobile: record.mobile,
+        lookupToken: `${expires}.${lookupSignature(String(customerId), record.mobile, expires)}`,
+        expiresInSeconds: LOOKUP_TTL_MS / 1000,
+      };
+    },
+
+    /** By B-Connect transaction id (own payments), or by an OTP verified mobile number and a date range. */
+    transactions(customerId, { txnRefId, mobile, from, to, lookupToken }) {
       const range = {};
       if (from) range.$gte = new Date(`${from}T00:00:00+05:30`);
       if (to) range.$lte = new Date(`${to}T23:59:59.999+05:30`);
-      return Order.find({
-        customer: customerId,
-        type: 'BILL',
-        status: mongoose.trusted({ $ne: 'PENDING_PAYMENT' }),
-        ...(txnRefId ? { providerReference: txnRefId } : {}),
-        ...(from || to ? { createdAt: mongoose.trusted(range) } : {}),
-      })
+      const who = txnRefId
+        ? { customer: customerId, providerReference: txnRefId }
+        : byMobile(lookupMobile(customerId, { mobile, lookupToken }));
+      // Every value here was validated by the route. Mongoose trusts one level at a time.
+      return Order.find(
+        mongoose.trusted({
+          ...who,
+          type: 'BILL',
+          status: mongoose.trusted({ $ne: 'PENDING_PAYMENT' }),
+          ...(from || to ? { createdAt: mongoose.trusted(range) } : {}),
+        }),
+      )
         .sort({ createdAt: -1 })
         .limit(50)
         .then((found) =>
@@ -366,8 +404,12 @@ export function createBillService({ logger, billpay, orders, sms }) {
         );
     },
 
-    async complain(customer, { txnRefId, disposition, description }) {
-      const order = await Order.findOne({ customer: customer._id, type: 'BILL', providerReference: txnRefId });
+    async complain(customer, { txnRefId, disposition, description, mobile, lookupToken }) {
+      // A payment found by the OTP verified mobile number may have been made from another account.
+      const owner = lookupToken
+        ? byMobile(lookupMobile(customer._id, { mobile, lookupToken }))
+        : { customer: customer._id };
+      const order = await Order.findOne(mongoose.trusted({ ...owner, type: 'BILL', providerReference: txnRefId }));
       if (!order) throw new AppError('NOT_FOUND', { message: 'Transaction not found' });
       const waiting = Date.now() - new Date(order.details.txnAt).getTime() < COMPLAINT_WAIT_MS;
       if (!billpay().isSandbox && waiting && !IMMEDIATE_COMPLAINT.includes(order.details.category)) {
@@ -384,7 +426,7 @@ export function createBillService({ logger, billpay, orders, sms }) {
       });
       await notify(
         order.details.accountMobile,
-        `Your Complaint has been registered successfully for B-Connect Txn id ${txnRefId}. Your Complaint ID is ${complaint.complaintId}. ` +
+        `Your Complaint has been registered successfully for B-Connect Txn ID ${txnRefId}. Your Complaint ID is ${complaint.complaintId}. ` +
           'You can track status of your complaint using your Complaint ID.',
       );
       return complaint;

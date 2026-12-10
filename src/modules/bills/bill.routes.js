@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { defineRoute } from '../../docs/route.js';
+import { requestMeta } from '../audit-logs/audit.service.js';
 import { DISPOSITIONS } from '../../integrations/billpay/catalogue.js';
 import { OFFER_NOTE, isoDate, offerCode, orderView, quoteId, toOrder } from '../orders/order.schema.js';
 
@@ -9,6 +10,13 @@ const auth = { audience: 'b2c' };
 const billerId = z.string().min(3).max(40);
 const mobile = z.string().regex(/^[6-9]\d{9}$/, 'must be a 10 digit Indian mobile number');
 const txnRefId = z.string().trim().regex(/^[A-Za-z0-9]{12,20}$/, 'must be the BBPS transaction id');
+const lookupToken = z.string().min(20).max(100);
+const otpIssued = z.object({
+  requestId: z.string(),
+  expiresInSeconds: z.number().int(),
+  resendAfterSeconds: z.number().int(),
+  devOtp: z.string().optional(),
+});
 const amountPaise = z.number().int().positive().max(1_000_000_000);
 // Field names come from the biller and may contain spaces or dots, so they are values, never object keys.
 const params = z.array(z.strictObject({ name: z.string().max(100), value: z.string().max(100) })).max(10);
@@ -144,12 +152,40 @@ export function billRoutes({ bills, limit }) {
       handler: async ({ params: { id }, req }) => ({ data: toOrder(await bills.refresh(account(req)._id, id)) }),
     }),
 
-    route('get', '/b2c/bills/transactions', 'Search my bill payments', {
-      description: 'By BBPS transaction id, or by date range (YYYY-MM-DD). Only the signed-in, OTP verified mobile number is searched.',
+    route('post', '/b2c/bills/lookup/send-otp', 'Send an OTP to search by mobile number', {
+      description:
+        'Bharat Connect rule: searching transactions, or finding one to complain about, by mobile number needs an OTP sent to that number. `devOtp` appears only for demo numbers.',
       auth,
-      request: { query: z.strictObject({ txnRefId: txnRefId.optional(), from: isoDate.optional(), to: isoDate.optional() }) },
+      middleware: [limit('bill-lookup-otp')],
+      request: { body: z.strictObject({ mobile }) },
+      example: { mobile: '9876543210' },
+      success: { message: 'OTP sent', data: otpIssued },
+      errors: ['OTP_COOLDOWN', 'OTP_LIMIT_REACHED', 'SERVICE_UNAVAILABLE'],
+      handler: async ({ body, req }) => ({ data: await bills.sendLookupOtp(body.mobile, requestMeta(req)) }),
+    }),
+
+    route('post', '/b2c/bills/lookup/verify-otp', 'Verify the mobile number OTP', {
+      description: 'Returns `lookupToken`, valid for 15 minutes. Send it with `mobile` to search transactions or register a complaint.',
+      auth,
+      middleware: [limit('bill-lookup-verify')],
+      request: { body: z.strictObject({ requestId: z.string().min(20).max(64), otp: z.string().regex(/^\d{6}$/, 'must be 6 digits') }) },
+      example: { requestId: '{{billLookupRequestId}}', otp: '123456' },
+      success: { message: 'Mobile number verified', data: z.object({ mobile: z.string(), lookupToken: z.string(), expiresInSeconds: z.number().int() }) },
+      errors: ['INVALID_OTP', 'OTP_EXPIRED', 'OTP_ATTEMPTS_EXCEEDED'],
+      handler: async ({ body, req }) => ({ data: await bills.verifyLookupOtp(account(req)._id, body) }),
+    }),
+
+    route('get', '/b2c/bills/transactions', 'Search bill payments', {
+      description:
+        'Either `txnRefId` (B-Connect transaction id), or `mobile` + `from` + `to` (YYYY-MM-DD) + `lookupToken` from the mobile number OTP.',
+      auth,
+      request: {
+        query: z
+          .strictObject({ txnRefId: txnRefId.optional(), mobile: mobile.optional(), lookupToken: lookupToken.optional(), from: isoDate.optional(), to: isoDate.optional() })
+          .refine((q) => q.txnRefId || (q.mobile && q.lookupToken && q.from && q.to), 'send txnRefId, or mobile, lookupToken, from and to'),
+      },
       success: { data: z.array(transaction) },
-      errors: ['SERVICE_UNAVAILABLE'],
+      errors: ['INVALID_OTP', 'SERVICE_UNAVAILABLE'],
       handler: async ({ query, req }) => ({ data: await bills.transactions(account(req)._id, query) }),
     }),
 
@@ -162,11 +198,20 @@ export function billRoutes({ bills, limit }) {
       auth,
       middleware: [limit('bill-complaint', 1)],
       request: {
-        body: z.strictObject({ txnRefId, disposition: z.enum(DISPOSITIONS), description: z.string().trim().min(5).max(250) }),
+        body: z
+          .strictObject({
+            complaintType: z.literal('Transaction').optional(),
+            txnRefId,
+            disposition: z.enum(DISPOSITIONS),
+            description: z.string().trim().min(5).max(250),
+            mobile: mobile.optional(),
+            lookupToken: lookupToken.optional(),
+          })
+          .refine((b) => !b.lookupToken === !b.mobile, 'send mobile and lookupToken together'),
       },
       example: { txnRefId: 'CC010000000000000000', disposition: DISPOSITIONS[0], description: 'Paid but the service is not restored' },
       success: { status: 201, message: 'Complaint registered', data: complaintView },
-      errors: ['NOT_FOUND', 'INVALID_STATUS_TRANSITION', 'BILLER_REJECTED', 'SERVICE_UNAVAILABLE'],
+      errors: ['NOT_FOUND', 'INVALID_OTP', 'INVALID_STATUS_TRANSITION', 'BILLER_REJECTED', 'SERVICE_UNAVAILABLE'],
       handler: async ({ body, req }) => ({ data: toComplaint(await bills.complain(account(req), body)) }),
     }),
 
@@ -178,7 +223,11 @@ export function billRoutes({ bills, limit }) {
 
     route('get', '/b2c/bills/complaints/:complaintId', 'Track a complaint', {
       auth,
-      request: { params: z.strictObject({ complaintId: z.string().regex(/^[A-Za-z0-9]{6,30}$/) }) },
+      description: 'Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only.',
+      request: {
+        params: z.strictObject({ complaintId: z.string().regex(/^[A-Za-z0-9]{6,30}$/) }),
+        query: z.strictObject({ complaintType: z.literal('Transaction').optional() }),
+      },
       success: { data: complaintView },
       errors: ['NOT_FOUND', 'BILLER_REJECTED', 'SERVICE_UNAVAILABLE'],
       handler: async ({ params: { complaintId }, req }) => ({

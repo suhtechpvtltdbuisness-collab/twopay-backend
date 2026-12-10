@@ -52,7 +52,7 @@ export function createContainer({ env, logger, store = createStore(), overrides 
   const billpay = createBillpay(env, { logger, cache: createCatalogueCache(store) });
   const orders = createOrderService({ env, store, supplier });
 
-  const bills = createBillService({ logger, billpay, orders, sms });
+  const bills = createBillService({ env, logger, billpay, orders, sms, otp });
   const gateway = createCcAvenue(env);
 
   return {

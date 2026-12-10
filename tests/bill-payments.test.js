@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { createBillAvenue, decrypt, encrypt, newRequestId } from '../src/integrations/billpay/billavenue.js';
-import { bearer, buildTestApp, connectTestDependencies, customerLogin, disconnectTestDependencies } from './helpers/test-app.js';
+import { bearer, buildTestApp, connectTestDependencies, customerLogin, disconnectTestDependencies, lastOtp } from './helpers/test-app.js';
 
 let ctx;
 let me;
@@ -52,6 +52,32 @@ describe('bill payments (mock network)', () => {
     const { complaintId } = (await post('/b2c/bills/complaints', body).expect(201)).body.data;
     expect((await get(`/b2c/bills/complaints/${complaintId}`).expect(200)).body.data.status).toBe('ASSIGNED');
     await get(`/b2c/bills/complaints/${complaintId}`, other).expect(404);
+  });
+
+  it('searches and takes a complaint by an OTP verified mobile number', async () => {
+    const paid = await confirm((await order({ billerId: 'OTNS00005XXZ43', params: uat, amountPaise: 5000, mobile: '9123456780' })).id);
+    const today = new Date().toISOString().slice(0, 10);
+    const search = (who, extra) => get(`/b2c/bills/transactions?mobile=9123456780&from=${today}&to=${today}${extra}`, who);
+
+    await search(other, '&lookupToken=00000000000000000000.bad').expect(400);
+    const { requestId } = (await post('/b2c/bills/lookup/send-otp', { mobile: '9123456780' }, other).expect(200)).body.data;
+    expect(ctx.outbox.sms.at(-1).to).toContain('9123456780');
+    await post('/b2c/bills/lookup/verify-otp', { requestId, otp: '000000' }, other).expect(400);
+    const verified = (await post('/b2c/bills/lookup/verify-otp', { requestId, otp: lastOtp(ctx) }, other).expect(200)).body.data;
+    // The token belongs to the customer who verified the number.
+    await search(me, `&lookupToken=${verified.lookupToken}`).expect(400);
+
+    const found = (await search(other, `&lookupToken=${verified.lookupToken}`).expect(200)).body.data;
+    expect(found.map((t) => t.txnRefId)).toContain(paid.providerReference);
+    expect(Object.keys(found[0])).toEqual(expect.arrayContaining(['agentId', 'amountPaise', 'billerName', 'txnDate', 'txnRefId', 'txnStatus']));
+
+    const reason = (await get('/b2c/bills/complaint-dispositions')).body.data[1];
+    const body = { complaintType: 'Transaction', txnRefId: paid.providerReference, disposition: reason, description: 'Service stopped' };
+    await post('/b2c/bills/complaints', body, other).expect(404);
+    const complaint = (await post('/b2c/bills/complaints', { ...body, mobile: '9123456780', lookupToken: verified.lookupToken }, other).expect(201)).body.data;
+    expect(complaint.assignedTo).toBeTruthy();
+    const tracked = (await get(`/b2c/bills/complaints/${complaint.complaintId}?complaintType=Transaction`, other).expect(200)).body.data;
+    expect(tracked).toMatchObject({ complaintId: complaint.complaintId, status: 'ASSIGNED' });
   });
 
   it('refuses a changed amount, bad fields and someone else’s quote', async () => {

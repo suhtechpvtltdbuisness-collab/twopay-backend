@@ -7115,18 +7115,175 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 | 500 | `INTERNAL_ERROR`: Something went wrong |
 | 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
 
-## Search my bill payments
+## Send an OTP to search by mobile number
+
+`POST /api/v1/b2c/bills/lookup/send-otp`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Bharat Connect rule: searching transactions, or finding one to complain about, by mobile number needs an OTP sent to that number. `devOtp` appears only for demo numbers.
+
+**Example request body**
+
+```json
+{
+  "mobile": "9876543210"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
+    }
+  },
+  "required": [
+    "mobile"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string"
+    },
+    "expiresInSeconds": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "resendAfterSeconds": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "devOtp": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requestId",
+    "expiresInSeconds",
+    "resendAfterSeconds"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `OTP_COOLDOWN`: Please wait before requesting another OTP<br>`OTP_LIMIT_REACHED`: OTP request limit reached<br>`RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+| 503 | `SERVICE_UNAVAILABLE`: Service is temporarily unavailable |
+
+## Verify the mobile number OTP
+
+`POST /api/v1/b2c/bills/lookup/verify-otp`
+
+- **Authentication:** B2C customer access token
+- **Required permission:** none
+- **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
+- **Notes:** Returns `lookupToken`, valid for 15 minutes. Send it with `mobile` to search transactions or register a complaint.
+
+**Example request body**
+
+```json
+{
+  "requestId": "{{billLookupRequestId}}",
+  "otp": "123456"
+}
+```
+
+**Request body rules (JSON Schema)**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 64
+    },
+    "otp": {
+      "type": "string",
+      "pattern": "^\\d{6}$"
+    }
+  },
+  "required": [
+    "requestId",
+    "otp"
+  ],
+  "additionalProperties": false
+}
+```
+
+**200 success: `data` schema**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "mobile": {
+      "type": "string"
+    },
+    "lookupToken": {
+      "type": "string"
+    },
+    "expiresInSeconds": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "mobile",
+    "lookupToken",
+    "expiresInSeconds"
+  ],
+  "additionalProperties": false
+}
+```
+
+| Error status | Codes |
+|---|---|
+| 400 | `INVALID_OTP`: The OTP is incorrect or no longer valid<br>`OTP_EXPIRED`: The OTP has expired<br>`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
+| 403 | `ACCOUNT_DISABLED`: This account is not active |
+| 413 | `PAYLOAD_TOO_LARGE`: Request body is too large |
+| 429 | `OTP_ATTEMPTS_EXCEEDED`: Too many incorrect OTP attempts<br>`RATE_LIMITED`: Too many requests |
+| 500 | `INTERNAL_ERROR`: Something went wrong |
+
+## Search bill payments
 
 `GET /api/v1/b2c/bills/transactions`
 
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
-- **Notes:** By BBPS transaction id, or by date range (YYYY-MM-DD). Only the signed-in, OTP verified mobile number is searched.
+- **Notes:** Either `txnRefId` (B-Connect transaction id), or `mobile` + `from` + `to` (YYYY-MM-DD) + `lookupToken` from the mobile number OTP.
 
 | Parameter | In | Required | Schema |
 |---|---|---|---|
 | `txnRefId` | query | no | `{"type":"string","pattern":"^[A-Za-z0-9]{12,20}$"}` |
+| `mobile` | query | no | `{"type":"string","pattern":"^[6-9]\\d{9}$"}` |
+| `lookupToken` | query | no | `{"type":"string","minLength":20,"maxLength":100}` |
 | `from` | query | no | `{"type":"string","format":"date","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))$"}` |
 | `to` | query | no | `{"type":"string","format":"date","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))$"}` |
 
@@ -7185,7 +7342,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 
 | Error status | Codes |
 |---|---|
-| 400 | `VALIDATION_ERROR`: Validation failed |
+| 400 | `INVALID_OTP`: The OTP is incorrect or no longer valid<br>`VALIDATION_ERROR`: Validation failed |
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
 | 429 | `RATE_LIMITED`: Too many requests |
@@ -7240,6 +7397,10 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 {
   "type": "object",
   "properties": {
+    "complaintType": {
+      "type": "string",
+      "const": "Transaction"
+    },
     "txnRefId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9]{12,20}$"
@@ -7261,6 +7422,15 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "type": "string",
       "minLength": 5,
       "maxLength": 250
+    },
+    "mobile": {
+      "type": "string",
+      "pattern": "^[6-9]\\d{9}$"
+    },
+    "lookupToken": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 100
     }
   },
   "required": [
@@ -7325,7 +7495,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 
 | Error status | Codes |
 |---|---|
-| 400 | `VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
+| 400 | `INVALID_OTP`: The OTP is incorrect or no longer valid<br>`VALIDATION_ERROR`: Validation failed<br>`INVALID_JSON`: Request body is not valid JSON<br>`UNSAFE_INPUT`: Request contains disallowed keys |
 | 401 | `AUTH_REQUIRED`: Authentication is required<br>`INVALID_TOKEN`: The token is not valid<br>`TOKEN_EXPIRED`: The access token has expired<br>`SESSION_REVOKED`: The session has ended |
 | 403 | `ACCOUNT_DISABLED`: This account is not active |
 | 404 | `NOT_FOUND`: Resource not found |
@@ -7412,10 +7582,12 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
+- **Notes:** Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only.
 
 | Parameter | In | Required | Schema |
 |---|---|---|---|
 | `complaintId` | path | yes | `{"type":"string","pattern":"^[A-Za-z0-9]{6,30}$"}` |
+| `complaintType` | query | no | `{"type":"string","const":"Transaction"}` |
 
 **200 success: `data` schema**
 
