@@ -51,7 +51,10 @@ describe('bill payments (mock network)', () => {
     await post('/b2c/bills/complaints', body, other).expect(404);
     const { complaintId } = (await post('/b2c/bills/complaints', body).expect(201)).body.data;
     expect((await get(`/b2c/bills/complaints/${complaintId}`).expect(200)).body.data.status).toBe('ASSIGNED');
-    await get(`/b2c/bills/complaints/${complaintId}`, other).expect(404);
+    // Anyone can track by Complaint ID, but only the customer who raised it sees the Txn ID.
+    const byOther = (await get(`/b2c/bills/complaints/${complaintId}`, other).expect(200)).body.data;
+    expect(byOther).toMatchObject({ complaintId, status: 'ASSIGNED', disposition: reasons[0], txnRefId: null, description: null });
+    await get('/b2c/bills/complaints/CC0000000000000', other).expect(404);
   });
 
   it('searches and takes a complaint by an OTP verified mobile number', async () => {

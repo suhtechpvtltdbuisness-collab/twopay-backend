@@ -438,12 +438,15 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
 
     complaints: (customerId) => BillComplaint.find({ customer: customerId }).sort({ createdAt: -1 }).limit(50),
 
+    // Bharat Connect tracks a complaint by its ID and type alone, so it is found whoever raised it.
+    // `own` says whether the caller raised it; the route hides the Txn ID and description otherwise.
     async trackComplaint(customerId, complaintId) {
-      const complaint = await BillComplaint.findOne({ customer: customerId, complaintId });
+      const complaint = await BillComplaint.findOne({ complaintId });
       if (!complaint) throw new AppError('NOT_FOUND', { message: 'Complaint not found' });
       const latest = await billpay().track(complaintId);
       complaint.set({ status: latest.status, remarks: latest.remarks, assignedTo: latest.assignedTo ?? complaint.assignedTo });
-      return complaint.save();
+      await complaint.save();
+      return { complaint, own: String(complaint.customer) === String(customerId) };
     },
   };
 }

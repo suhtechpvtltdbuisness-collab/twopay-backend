@@ -36,9 +36,10 @@ const transaction = z.object({
 });
 const complaintView = z.object({
   complaintId: z.string(),
-  txnRefId: z.string(),
+  // Null when someone other than the customer who raised it tracks the complaint.
+  txnRefId: z.string().nullable(),
   disposition: z.string(),
-  description: z.string(),
+  description: z.string().nullable(),
   status: z.string(),
   assignedTo: z.string().nullable(),
   remarks: z.string().nullable(),
@@ -225,7 +226,7 @@ export function billRoutes({ bills, limit }) {
 
     route('get', '/b2c/bills/complaints/:complaintId', 'Track a complaint', {
       auth,
-      description: 'Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only.',
+      description: 'Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only, by any signed-in customer. Only the customer who raised it sees the B-Connect Txn ID and description.',
       request: {
         params: z.strictObject({ complaintId: z.string().regex(/^[A-Za-z0-9]{6,30}$/) }),
         query: z.strictObject({ complaintType: z.literal('Transaction').optional() }),
@@ -233,7 +234,11 @@ export function billRoutes({ bills, limit }) {
       success: { data: complaintView },
       errors: ['NOT_FOUND', 'BILLER_REJECTED', 'SERVICE_UNAVAILABLE'],
       handler: async ({ params: { complaintId }, req }) => ({
-        data: toComplaint(await bills.trackComplaint(account(req)._id, complaintId)),
+        data: await (async () => {
+          const { complaint, own } = await bills.trackComplaint(account(req)._id, complaintId);
+          const view = toComplaint(complaint);
+          return own ? view : { ...view, txnRefId: null, description: null };
+        })(),
       }),
     }),
   ];
