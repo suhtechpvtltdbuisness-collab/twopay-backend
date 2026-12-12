@@ -118,7 +118,7 @@ describe('bus seats', () => {
 describe('recharge, bills, passengers and support', () => {
   it('creates orders and keeps records private', async () => {
     await post('/b2c/recharge/orders', { mobile: '9876543210', operatorId: 'airtel', planId: 'p299' }).expect(201);
-    const bill = await post('/b2c/bills/fetch', { billerId: 'mock-electricity', consumerNumber: '102345678' }).expect(200);
+    const bill = await post('/b2c/bills/fetch', { billerId: 'BSES00000DEL01', consumerNumber: '102345678' }).expect(200);
     await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.body.data.quoteId }).expect(201);
 
     const saved = await post('/b2c/passengers', person).expect(201);

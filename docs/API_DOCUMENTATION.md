@@ -6508,7 +6508,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 
 ```json
 {
-  "billerId": "mock-electricity",
+  "billerId": "BSES00000DEL01",
   "params": [
     {
       "name": "Consumer / CA number",
@@ -6615,7 +6615,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 
 ```json
 {
-  "billerId": "mock-prepaid",
+  "billerId": "JIOP00000NAT01",
   "params": [
     {
       "name": "Mobile Number",
@@ -7457,13 +7457,19 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "type": "string"
     },
     "txnRefId": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "disposition": {
       "type": "string"
     },
     "description": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "status": {
       "type": "string"
@@ -7531,13 +7537,19 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
         "type": "string"
       },
       "txnRefId": {
-        "type": "string"
+        "type": [
+          "string",
+          "null"
+        ]
       },
       "disposition": {
         "type": "string"
       },
       "description": {
-        "type": "string"
+        "type": [
+          "string",
+          "null"
+        ]
       },
       "status": {
         "type": "string"
@@ -7587,7 +7599,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `X-Request-Id` (optional)
-- **Notes:** Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only.
+- **Notes:** Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only, by any signed-in customer. Only the customer who raised it sees the B-Connect Txn ID and description.
 
 | Parameter | In | Required | Schema |
 |---|---|---|---|
@@ -7604,13 +7616,19 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "type": "string"
     },
     "txnRefId": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "disposition": {
       "type": "string"
     },
     "description": {
-      "type": "string"
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "status": {
       "type": "string"

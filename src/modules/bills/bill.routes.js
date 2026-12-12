@@ -100,7 +100,7 @@ export function billRoutes({ bills, limit }) {
       auth,
       middleware: [limit('bill-fetch', 3)],
       request: { body: z.strictObject(details) },
-      example: { billerId: 'mock-electricity', params: [{ name: 'Consumer / CA number', value: '102345678' }] },
+      example: { billerId: 'BSES00000DEL01', params: [{ name: 'Consumer / CA number', value: '102345678' }] },
       success: { data: z.looseObject({ quoteId: z.string(), amountPaise: z.number() }) },
       errors: ['NOT_FOUND', 'INVALID_STATUS_TRANSITION', 'BILLER_REJECTED', 'SERVICE_UNAVAILABLE'],
       handler: async ({ body, req }) => ({ data: await bills.fetchBill(account(req), body, req.ip) }),
@@ -111,7 +111,7 @@ export function billRoutes({ bills, limit }) {
       auth,
       middleware: [limit('bill-validate', 3)],
       request: { body: z.strictObject(details) },
-      example: { billerId: 'mock-prepaid', params: [{ name: 'Mobile Number', value: '9876543210' }] },
+      example: { billerId: 'JIOP00000NAT01', params: [{ name: 'Mobile Number', value: '9876543210' }] },
       success: {
         data: z.object({ validationId: z.string(), additionalInfo: z.array(z.object({ name: z.string(), value: z.string() })) }),
       },

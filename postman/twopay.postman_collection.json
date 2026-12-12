@@ -95,7 +95,7 @@
     },
     {
       "key": "billerId",
-      "value": "mock-electricity"
+      "value": "BSES00000DEL01"
     },
     {
       "key": "busQuoteId",
@@ -5573,7 +5573,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"billerId\": \"mock-electricity\",\n  \"params\": [\n    {\n      \"name\": \"Consumer / CA number\",\n      \"value\": \"102345678\"\n    }\n  ]\n}",
+                  "raw": "{\n  \"billerId\": \"BSES00000DEL01\",\n  \"params\": [\n    {\n      \"name\": \"Consumer / CA number\",\n      \"value\": \"102345678\"\n    }\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -5634,7 +5634,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"billerId\": \"mock-prepaid\",\n  \"params\": [\n    {\n      \"name\": \"Mobile Number\",\n      \"value\": \"9876543210\"\n    }\n  ]\n}",
+                  "raw": "{\n  \"billerId\": \"JIOP00000NAT01\",\n  \"params\": [\n    {\n      \"name\": \"Mobile Number\",\n      \"value\": \"9876543210\"\n    }\n  ]\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -6033,7 +6033,7 @@
               "name": "Track a complaint",
               "request": {
                 "method": "GET",
-                "description": "Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "description": "Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only, by any signed-in customer. Only the customer who raised it sees the B-Connect Txn ID and description.\n\n**Authentication:** b2c access token\n\n**Errors**\n- 400: `VALIDATION_ERROR`: Validation failed\n- 401: `AUTH_REQUIRED`: Authentication is required; `INVALID_TOKEN`: The token is not valid; `TOKEN_EXPIRED`: The access token has expired; `SESSION_REVOKED`: The session has ended\n- 403: `ACCOUNT_DISABLED`: This account is not active\n- 404: `NOT_FOUND`: Resource not found\n- 422: `BILLER_REJECTED`: The biller could not process this request\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
                 "auth": {
                   "type": "bearer",
                   "bearer": [

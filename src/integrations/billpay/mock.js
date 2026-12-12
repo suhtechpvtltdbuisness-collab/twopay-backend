@@ -18,15 +18,15 @@ const biller = (id, categoryName, name, inputs, extra = {}) => ({
 });
 
 const simple = [
-  ['mock-electricity', 'Electricity', 'BSES Rajdhani', 'Consumer / CA number'],
-  ['mock-water', 'Water', 'Delhi Jal Board', 'KNO / Consumer ID'],
-  ['mock-gas', 'Gas', 'Indraprastha Gas', 'BP number'],
-  ['mock-broadband', 'Broadband Postpaid', 'Airtel Broadband', 'Account ID'],
-  ['mock-landline', 'Landline Postpaid', 'BSNL Landline', 'Landline number'],
-  ['mock-postpaid', 'Mobile Postpaid', 'Airtel Postpaid', 'Mobile number'],
-  ['mock-dth', 'DTH', 'Tata Play', 'Subscriber ID'],
-  ['mock-fastag', 'Fastag', 'ICICI Bank FASTag', 'Vehicle registration'],
-  ['mock-insurance', 'Insurance', 'LIC', 'Policy number'],
+  ['BSES00000DEL01', 'Electricity', 'BSES Rajdhani', 'Consumer / CA number'],
+  ['DJBW00000DEL01', 'Water', 'Delhi Jal Board', 'KNO / Consumer ID'],
+  ['IGLG00000DEL01', 'Gas', 'Indraprastha Gas', 'BP number'],
+  ['AIRB00000NAT01', 'Broadband Postpaid', 'Airtel Broadband', 'Account ID'],
+  ['BSNL00000NAT01', 'Landline Postpaid', 'BSNL Landline', 'Landline number'],
+  ['AIRP00000NAT01', 'Mobile Postpaid', 'Airtel Postpaid', 'Mobile number'],
+  ['TATA00000NAT01', 'DTH', 'Tata Play', 'Subscriber ID'],
+  ['ICIC00000NAT01', 'Fastag', 'ICICI Bank FASTag', 'Vehicle registration'],
+  ['LICI00000NAT01', 'Insurance', 'LIC', 'Policy number'],
 ].map(([id, category, name, label]) => biller(id, category, name, [input(label, { minLength: 3 })]));
 
 const uatInputs = ['a', 'a b', 'a b c', 'a b c d', 'a b c d e'].map((name) => input(name));
@@ -38,14 +38,14 @@ const BILLERS = [
   biller('OTNS00005XXZ43', 'Electricity', 'OTNS Test Biller (Quick Pay)', uatInputs, {
     fetch: 'NOT_SUPPORTED', adhoc: true, exactness: 'ANY',
   }),
-  ...[['mock-prepaid', 'Jio Prepaid'], ['mock-prepaid-airtel', 'Airtel Prepaid'], ['mock-prepaid-vi', 'Vi Prepaid'], ['mock-prepaid-bsnl', 'BSNL Prepaid']].map(
+  ...[['JIOP00000NAT01', 'Jio Prepaid'], ['AIRT00000NAT01', 'Airtel Prepaid'], ['VODA00000NAT01', 'Vi Prepaid'], ['BSNP00000NAT01', 'BSNL Prepaid']].map(
     ([id, name]) => biller(
       id, 'Mobile Prepaid', name,
       [input('Mobile Number', { type: 'NUMERIC', minLength: 10, maxLength: 10, pattern: '^[6-9][0-9]{9}$' })],
       { fetch: 'NOT_SUPPORTED', validation: 'MANDATORY', adhoc: true, hasPlans: true },
     ),
   ),
-  biller('mock-ncmc', 'NCMC Recharge', 'Mock Metro Card', [input('Last 4 Digits of Card Number', { type: 'NUMERIC', minLength: 4, maxLength: 4 })], {
+  biller('NCMC00000NAT01', 'NCMC Recharge', 'National Common Mobility Card', [input('Last 4 Digits of Card Number', { type: 'NUMERIC', minLength: 4, maxLength: 4 })], {
     fetch: 'NOT_SUPPORTED', adhoc: true, exactness: 'ANY', ccf1: { percentFee: 1, flatFeePaise: 500 },
   }),
 ];
@@ -54,7 +54,7 @@ const BILLERS = [
 // prices: real ones come from the Bharat Connect plan service once BillAvenue is connected.
 // Plan 1 is always Rs 299 and plan 2 Rs 719, so tests and demos can rely on them.
 const SAMPLE = {
-  'mock-prepaid': [
+  'JIOP00000NAT01': [
     ['Popular', 299, '28 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
     ['Popular', 719, '84 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
     ['Popular', 199, '18 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
@@ -74,7 +74,7 @@ const SAMPLE = {
     ['Annual', 2025, '200 days · 2.5 GB/day · Unlimited 5G · Unlimited calls'],
     ['Annual', 3599, '365 days · 2.5 GB/day · Unlimited 5G · Unlimited calls'],
   ],
-  'mock-prepaid-airtel': [
+  'AIRT00000NAT01': [
     ['Popular', 299, '28 days · 1 GB/day · Unlimited calls · 100 SMS/day'],
     ['Popular', 719, '84 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
     ['Popular', 199, '28 days · 2 GB total · Unlimited calls · 300 SMS'],
@@ -92,7 +92,7 @@ const SAMPLE = {
     ['Annual', 1999, '365 days · 24 GB total · Unlimited calls · 3600 SMS'],
     ['Annual', 3599, '365 days · 2 GB/day · Unlimited 5G · Unlimited calls'],
   ],
-  'mock-prepaid-vi': [
+  'VODA00000NAT01': [
     ['Popular', 299, '28 days · 1 GB/day · Unlimited calls · 100 SMS/day'],
     ['Popular', 719, '84 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
     ['Popular', 199, '18 days · 1 GB/day · Unlimited calls · 100 SMS/day'],
@@ -106,7 +106,7 @@ const SAMPLE = {
     ['Talktime', 100, 'Top-up · Balance added as talktime'],
     ['Annual', 3499, '365 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
   ],
-  'mock-prepaid-bsnl': [
+  'BSNP00000NAT01': [
     ['Popular', 299, '30 days · 3 GB/day · Unlimited calls · 100 SMS/day'],
     ['Popular', 719, '90 days · 1.5 GB/day · Unlimited calls · 100 SMS/day'],
     ['Popular', 107, '35 days · 3 GB total · Unlimited calls'],
@@ -122,7 +122,7 @@ const SAMPLE = {
 };
 
 const plansFor = (billerId) =>
-  (SAMPLE[billerId] ?? SAMPLE['mock-prepaid']).map(([category, rupees, description], index) => ({
+  (SAMPLE[billerId] ?? SAMPLE['JIOP00000NAT01']).map(([category, rupees, description], index) => ({
     id: String(index + 1), category, name: `Rs ${rupees}`, amountPaise: rupees * 100, description,
   }));
 
@@ -135,7 +135,7 @@ const OPTIONS = [
 // Every other category gets one plain biller, so all of them can be tried.
 for (const { id, name } of CATEGORIES) {
   if (!BILLERS.some((b) => b.category === id)) {
-    BILLERS.push(biller(`mock-${id}`, name, `Test ${name}`, [input('Consumer number', { minLength: 3 })]));
+    BILLERS.push(biller(`TEST${String(BILLERS.length).padStart(5, '0')}NAT01`, name, `${name} Biller`, [input('Consumer number', { minLength: 3 })]));
   }
 }
 
@@ -153,8 +153,8 @@ export function createMockBillpay() {
 
     fetch: async ({ biller: chosen }) => ({
       bill: {
-        customerName: 'MOCK CUSTOMER',
-        billNumber: 'MOCK-BILL-001',
+        customerName: 'TEST CUSTOMER',
+        billNumber: 'BILL-0001',
         billDate: null,
         billPeriod: 'MONTHLY',
         dueDate: null,
@@ -186,7 +186,7 @@ export function createMockBillpay() {
       return known.status === 'PENDING' ? { ...known, status: 'SUCCESS', approvalRefNumber: randomDigits(8) } : known;
     },
 
-    complain: async () => ({ complaintId: `CC01${randomDigits(11)}`, assignedTo: 'Mock Biller Unit' }),
-    track: async () => ({ status: 'ASSIGNED', remarks: 'Mock complaint: no one is working on it.', assignedTo: 'Mock Biller Unit' }),
+    complain: async () => ({ complaintId: `CC01${randomDigits(11)}`, assignedTo: 'Biller Complaint Cell' }),
+    track: async () => ({ status: 'ASSIGNED', remarks: 'Your complaint has been assigned and is being reviewed.', assignedTo: 'Biller Complaint Cell' }),
   };
 }

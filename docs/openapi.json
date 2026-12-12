@@ -15282,7 +15282,7 @@
                 "additionalProperties": false
               },
               "example": {
-                "billerId": "mock-electricity",
+                "billerId": "BSES00000DEL01",
                 "params": [
                   {
                     "name": "Consumer / CA number",
@@ -15590,7 +15590,7 @@
                 "additionalProperties": false
               },
               "example": {
-                "billerId": "mock-prepaid",
+                "billerId": "JIOP00000NAT01",
                 "params": [
                   {
                     "name": "Mobile Number",
@@ -17502,13 +17502,19 @@
                           "type": "string"
                         },
                         "txnRefId": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "disposition": {
                           "type": "string"
                         },
                         "description": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "status": {
                           "type": "string"
@@ -17778,13 +17784,19 @@
                             "type": "string"
                           },
                           "txnRefId": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "disposition": {
                             "type": "string"
                           },
                           "description": {
-                            "type": "string"
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "status": {
                             "type": "string"
@@ -17914,7 +17926,7 @@
           "B2C Bills"
         ],
         "summary": "Track a complaint",
-        "description": "Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only.",
+        "description": "Bharat Connect rule: tracked by Complaint ID and type of complaint (Transaction) only, by any signed-in customer. Only the customer who raised it sees the B-Connect Txn ID and description.",
         "security": [
           {
             "b2cAuth": []
@@ -17967,13 +17979,19 @@
                           "type": "string"
                         },
                         "txnRefId": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "disposition": {
                           "type": "string"
                         },
                         "description": {
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "status": {
                           "type": "string"

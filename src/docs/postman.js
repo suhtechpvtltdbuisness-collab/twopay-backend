@@ -28,7 +28,7 @@ const DEFAULTS = {
   inquiryMobile: '9876501234',
   newStaffEmail: 'staff@example.com',
   travelDate: '2026-12-20',
-  billerId: 'mock-electricity',
+  billerId: 'BSES00000DEL01',
 };
 
 const PATH_ID = {

@@ -91,7 +91,7 @@ describe('demo mode', () => {
 
     await Offer.create({ code: 'TOPUP', title: 'Recharge off', service: 'RECHARGE', discountType: 'FLAT', value: 1000 });
     const params = [{ name: 'Mobile Number', value: '9123456780' }];
-    const billerId = 'mock-prepaid-airtel';
+    const billerId = 'AIRT00000NAT01';
     const { validationId } = await post('/b2c/bills/validate', { billerId, params });
     const recharge = await post('/b2c/bills/orders', { upiId: 'payer@okaxis', validationId, planId: '1' }, 201);
     expect((await get(`/b2c/orders/${recharge.id}/offers`)).map((o) => o.code)).toEqual(['TOPUP']);
@@ -100,7 +100,7 @@ describe('demo mode', () => {
 
     const categories = await get('/b2c/bills/categories');
     expect(categories.filter((c) => !c.billerCount)).toEqual([]);
-    const bill = await post('/b2c/bills/fetch', { billerId: 'mock-water', consumerNumber: '102345678' });
+    const bill = await post('/b2c/bills/fetch', { billerId: 'DJBW00000DEL01', consumerNumber: '102345678' });
     expect(await pay(await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.quoteId }, 201))).toBe('CONFIRMED');
 
     expect((await get('/b2c/orders?type=RECHARGE')).map((o) => o.id)).toEqual([recharge.id]);

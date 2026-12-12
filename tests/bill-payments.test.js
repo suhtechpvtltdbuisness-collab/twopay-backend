@@ -86,12 +86,12 @@ describe('bill payments (mock network)', () => {
   });
 
   it('refuses a changed amount, bad fields and someone else’s quote', async () => {
-    const bill = await fetchBill('mock-electricity', { consumerNumber: '102345678' });
+    const bill = await fetchBill('BSES00000DEL01', { consumerNumber: '102345678' });
     await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.quoteId }, other).expect(410);
     await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.quoteId, amountPaise: 100 }).expect(400);
     await post('/b2c/bills/orders', { upiId: 'payer@okaxis', quoteId: bill.quoteId, paymentMode: 'Cash' }).expect(400);
-    await post('/b2c/bills/fetch', { billerId: 'mock-electricity', params: [] }).expect(400);
-    await post('/b2c/bills/orders', { upiId: 'payer@okaxis', billerId: 'mock-electricity', amountPaise: 100 }).expect(400);
+    await post('/b2c/bills/fetch', { billerId: 'BSES00000DEL01', params: [] }).expect(400);
+    await post('/b2c/bills/orders', { upiId: 'payer@okaxis', billerId: 'BSES00000DEL01', amountPaise: 100 }).expect(400);
     await order({ quoteId: bill.quoteId });
   });
 
@@ -100,21 +100,21 @@ describe('bill payments (mock network)', () => {
     expect((await confirm(quick.id)).status).toBe('CONFIRMED');
 
     const params = [{ name: 'Mobile Number', value: '9876543210' }];
-    await post('/b2c/bills/orders', { upiId: 'payer@okaxis', billerId: 'mock-prepaid', params, planId: '1' }).expect(400);
-    const { validationId } = (await post('/b2c/bills/validate', { billerId: 'mock-prepaid', params }).expect(200)).body.data;
+    await post('/b2c/bills/orders', { upiId: 'payer@okaxis', billerId: 'JIOP00000NAT01', params, planId: '1' }).expect(400);
+    const { validationId } = (await post('/b2c/bills/validate', { billerId: 'JIOP00000NAT01', params }).expect(200)).body.data;
     expect((await order({ validationId, planId: '1' })).amountPaise).toBe(29900);
 
     const card = [{ name: 'Last 4 Digits of Card Number', value: '1234' }];
-    const ncmc = await order({ billerId: 'mock-ncmc', params: card, amountPaise: 100000 });
+    const ncmc = await order({ billerId: 'NCMC00000NAT01', params: card, amountPaise: 100000 });
     expect(ncmc.details.convenienceFeePaise).toBe(1770);
     expect(ncmc.amountPaise).toBe(101770);
   });
 
   it('marks a failed payment for refund and settles a pending one later', async () => {
-    const failed = await confirm((await order({ quoteId: (await fetchBill('mock-water', { consumerNumber: '12348888' })).quoteId })).id);
+    const failed = await confirm((await order({ quoteId: (await fetchBill('DJBW00000DEL01', { consumerNumber: '12348888' })).quoteId })).id);
     expect(failed).toMatchObject({ status: 'FAILED', refund: { status: 'PENDING' } });
 
-    const pending = await confirm((await order({ quoteId: (await fetchBill('mock-gas', { consumerNumber: '12349999' })).quoteId })).id);
+    const pending = await confirm((await order({ quoteId: (await fetchBill('IGLG00000DEL01', { consumerNumber: '12349999' })).quoteId })).id);
     expect(pending.status).toBe('PROCESSING');
     const later = (await get(`/b2c/bills/orders/${pending.id}/status`).expect(200)).body.data;
     expect(later.status).toBe('CONFIRMED');
