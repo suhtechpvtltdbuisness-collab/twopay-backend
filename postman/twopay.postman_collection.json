@@ -5413,7 +5413,7 @@
               "name": "Bill categories",
               "request": {
                 "method": "GET",
-                "description": "All Bharat Connect categories. `billerCount` 0 means no biller is available in it yet.\n\n**Authentication:** none\n\n**Errors**\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
+                "description": "All Bharat Connect categories, each with its own `billers`. `billerCount` 0 (and no billers) means none is available in it yet. A category the network returns that is not in the standard list is added at the end.\n\n**Authentication:** none\n\n**Errors**\n- 429: `RATE_LIMITED`: Too many requests\n- 500: `INTERNAL_ERROR`: Something went wrong\n- 503: `SERVICE_UNAVAILABLE`: Service is temporarily unavailable",
                 "auth": {
                   "type": "noauth"
                 },

@@ -6291,7 +6291,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** none
 - **Required permission:** none
 - **Headers:** `X-Request-Id` (optional)
-- **Notes:** All Bharat Connect categories. `billerCount` 0 means no biller is available in it yet.
+- **Notes:** All Bharat Connect categories, each with its own `billers`. `billerCount` 0 (and no billers) means none is available in it yet. A category the network returns that is not in the standard list is added at the end.
 
 **200 success: `data` schema**
 
@@ -6311,12 +6311,40 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
         "type": "integer",
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
+      },
+      "billers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "idLabel": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "category",
+            "name",
+            "idLabel"
+          ],
+          "additionalProperties": false
+        }
       }
     },
     "required": [
       "id",
       "name",
-      "billerCount"
+      "billerCount",
+      "billers"
     ],
     "additionalProperties": false
   }
