@@ -15,7 +15,7 @@ const confirm = async (id) => (await post(`/b2c/orders/${id}/test-confirm`).expe
 
 beforeAll(async () => {
   await connectTestDependencies();
-  ctx = buildTestApp({ env: { SUPPLIER_PROVIDER: 'mock' } });
+  ctx = buildTestApp({ env: { SUPPLIER_PROVIDER: 'mock', SMS_COMPLAINT_TEMPLATE_ID: '1777179768857378090' } });
   me = await customerLogin(ctx);
   other = await customerLogin(ctx, '9876500000');
 }, 120_000);
@@ -50,6 +50,11 @@ describe('bill payments (mock network)', () => {
     const body = { txnRefId: paid.providerReference, disposition: reasons[0], description: 'Not credited yet' };
     await post('/b2c/bills/complaints', body, other).expect(404);
     const { complaintId } = (await post('/b2c/bills/complaints', body).expect(201)).body.data;
+    // The customer is told by SMS, in the DLT registered wording and with its template ID.
+    expect(ctx.outbox.sms.at(-1)).toMatchObject({
+      templateId: '1777179768857378090',
+      message: `Your Bharat Connect (BBPS) bill payment complaint has been registered successfully for B-Connect Txn ID ${paid.providerReference}. Your Complaint ID is ${complaintId}. You can track the status of your complaint using your Complaint ID at https://customer.twopaygo.com/recharge/bills/complaints/track. - TwoPay`,
+    });
     expect((await get(`/b2c/bills/complaints/${complaintId}`).expect(200)).body.data.status).toBe('ASSIGNED');
     // Anyone can track by Complaint ID, but only the customer who raised it sees the Txn ID.
     const byOther = (await get(`/b2c/bills/complaints/${complaintId}`, other).expect(200)).body.data;

@@ -1,8 +1,8 @@
 /*
  * BillAvenue (Bharat Connect) adapter, JSON variant of API document v2.8.7.
- * Not yet run against BillAvenue: that needs the IV and a whitelisted server IP.
- * The key derivation (MD5 of the working key) is the usual Avenues scheme and is not stated
- * in the document, so confirm it with the first staging call.
+ * Not yet run against BillAvenue: that needs a whitelisted server IP.
+ * Encryption matches BillAvenue's PHP samples: AES-128-CBC, key = MD5 of the working key (raw bytes),
+ * and a fixed IV of bytes 0x00..0x0f, that is BILLAVENUE_IV=000102030405060708090a0b0c0d0e0f.
  */
 import { createCipheriv, createDecipheriv, createHash, randomInt } from 'node:crypto';
 import { AppError } from '../../common/errors/app-error.js';
