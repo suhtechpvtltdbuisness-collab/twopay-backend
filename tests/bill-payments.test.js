@@ -24,7 +24,12 @@ afterAll(disconnectTestDependencies);
 describe('bill payments (mock network)', () => {
   it('lists every category and the fields of a biller', async () => {
     const categories = (await get('/b2c/bills/categories').expect(200)).body.data;
-    expect(categories).toHaveLength(30);
+    // The 30 standard categories, plus E-Notice, which one UAT test biller brings in.
+    expect(categories).toHaveLength(31);
+    expect(categories.at(-1)).toMatchObject({ id: 'e-notice', billerCount: 1 });
+    // Every category carries its own billers, so a client can show them grouped without a second call.
+    expect(categories.every((c) => c.billers.length === c.billerCount)).toBe(true);
+    expect(categories.flatMap((c) => c.billers.map((b) => b.id))).toContain('OTME00005XXZ43');
     const biller = (await get('/b2c/bills/billers/OTME00005XXZ43').expect(200)).body.data;
     expect(biller.inputs.map((i) => i.name)).toEqual(uat.map((p) => p.name));
     expect(biller.paymentModes.map((m) => m.name)).not.toContain('Cash');

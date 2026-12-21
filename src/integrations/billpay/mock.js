@@ -50,6 +50,38 @@ const BILLERS = [
   }),
 ];
 
+// The billers of Bharat Connect's UAT test sheet ("UAT TEST DATA_INT"), by category, so every UAT case can be tried
+// locally without the BillAvenue staging server. Their real names are only known to BillAvenue, so these are labelled by id.
+const uat = (id, category, fields, extra = {}) =>
+  biller(id, category, `${category} test biller (${id})`, fields.map((f) => (typeof f === 'string' ? input(f, { minLength: 1 }) : f)), extra);
+const mobileField = input('Mobile Number', { type: 'NUMERIC', minLength: 10, maxLength: 10, pattern: '^[6-9][0-9]{9}$' });
+const ONLY_VALIDATION = { fetch: 'NOT_SUPPORTED', validation: 'MANDATORY', adhoc: true };
+
+BILLERS.push(
+  uat('DUMMY0000DIG08', 'Broadband Postpaid', ['CustomerId']),
+  uat('DELECTRICITY01', 'Electricity', ['CustomerId']),
+  uat('MAHA00000TES01', 'Electricity', ['Consumer No', 'BU'], { exactness: 'ANY' }),
+  uat('MAHA00000LAT01', 'Electricity', ['Consumer No', 'BU'], { exactness: 'ANY' }),
+  uat('DUMMYFASTAG001', 'Fastag', ['Vehicle Number']),
+  uat('OU12BB500NATDH', 'Fastag', ['Vehicle Registration Number']),
+  uat('OU12BB000NATKB', 'Credit Card', [input('Last 4 digit of primary credit card number', { type: 'NUMERIC', minLength: 4, maxLength: 4 }), mobileField]),
+  uat('BAPL00000GAS01', 'LPG Gas', ['Consumer Number', 'Distributor ID']),
+  uat('DUMMY0000DIG06', 'Mobile Postpaid', [mobileField]),
+  uat('DLOANREP000001', 'Loan Repayment', ['AccNum']),
+  uat('DUMGI0000NAT01', 'Insurance', ['Policy Number']),
+  uat('DUMSF0000NAT01', 'Subscription', ['UserId']),
+  uat('ECHA00000NATDO', 'eChallan', ['Challan Number']),
+  // BillAvenue names this category "E-Notice", which is not in the standard list; it is added to the categories on its own.
+  uat('TEST00026NAT56', 'E-Notice', ['Vehicle Registration Number']),
+  uat('PREP00000NAT8K', 'Prepaid Meter', ['Meter Number'], ONLY_VALIDATION),
+  uat('DUMMY0000DIG05', 'DTH', ['Subscriber Number'], ONLY_VALIDATION),
+  uat('EVRE00000NAT3X', 'EV Recharge', [mobileField], ONLY_VALIDATION),
+  uat('CC51PRESINAT03', 'Mobile Prepaid', [mobileField], { ...ONLY_VALIDATION, hasPlans: true }),
+  uat('STAT00001NATUM', 'NCMC Recharge', [input('Last 4 Digits of Card Number', { type: 'NUMERIC', minLength: 4, maxLength: 4 })], {
+    fetch: 'NOT_SUPPORTED', adhoc: true, exactness: 'ANY', ccf1: { percentFee: 1, flatFeePaise: 500 },
+  }),
+);
+
 // SAMPLE plans for testing the plan screen. They look like real operator plans but are not live
 // prices: real ones come from the Bharat Connect plan service once BillAvenue is connected.
 // Plan 1 is always Rs 299 and plan 2 Rs 719, so tests and demos can rely on them.

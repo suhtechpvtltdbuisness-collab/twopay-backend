@@ -22,8 +22,8 @@ const amountPaise = z.number().int().positive().max(1_000_000_000);
 const params = z.array(z.strictObject({ name: z.string().max(100), value: z.string().max(100) })).max(10);
 const details = { billerId, params: params.optional(), consumerNumber: z.string().trim().min(1).max(100).optional(), mobile: mobile.optional() };
 
-const category = z.object({ id: z.string(), name: z.string(), billerCount: z.number().int() });
 const billerRow = z.object({ id: z.string(), category: z.string(), name: z.string(), idLabel: z.string() });
+const category = z.object({ id: z.string(), name: z.string(), billerCount: z.number().int(), billers: z.array(billerRow) });
 const transaction = z.object({
   orderId: z.string(),
   agentId: z.string(),
@@ -62,7 +62,8 @@ export function billRoutes({ bills, limit }) {
 
   return [
     route('get', '/b2c/bills/categories', 'Bill categories', {
-      description: 'All Bharat Connect categories. `billerCount` 0 means no biller is available in it yet.',
+      description:
+        'All Bharat Connect categories, each with its own `billers`. `billerCount` 0 (and no billers) means none is available in it yet. A category the network returns that is not in the standard list is added at the end.',
       success: { data: z.array(category) },
       errors: ['SERVICE_UNAVAILABLE'],
       handler: async () => ({ data: await bills.categories() }),

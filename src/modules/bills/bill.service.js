@@ -190,7 +190,15 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
 
     async categories() {
       const billers = await billpay().billers();
-      return CATEGORIES.map((c) => ({ ...c, billerCount: billers.filter((b) => b.category === c.id).length }));
+      const row = (b) => ({ id: b.id, category: b.category, name: b.name, idLabel: visibleInputs(b)[0]?.name ?? 'Consumer number' });
+      // A biller in a category outside the standard list still has to be reachable, so its category is added.
+      const known = new Set(CATEGORIES.map((c) => c.id));
+      const extra = new Map();
+      for (const b of billers) if (b.category && !known.has(b.category)) extra.set(b.category, { id: b.category, name: b.categoryName.trim() });
+      return [...CATEGORIES, ...extra.values()].map((c) => {
+        const inCategory = billers.filter((b) => b.category === c.id).map(row);
+        return { ...c, billerCount: inCategory.length, billers: inCategory };
+      });
     },
 
     async billers({ category, q }) {
