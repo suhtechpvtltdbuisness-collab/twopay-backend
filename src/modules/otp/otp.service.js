@@ -31,7 +31,7 @@ export function createOtpService({ env, logger, store, sms }) {
     try {
       const minutes = Math.ceil(env.OTP_TTL_SECONDS / 60);
       // A demo number gets its code in the response, so nothing is sent.
-      if (!isDemo(phone)) await sms.send({ to: phone, message: `Your OTP is ${otp}. It expires in ${minutes} minutes.` });
+      if (!isDemo(phone)) await sms.send({ to: phone, message: `Your TwoPay verification OTP is ${otp}. This OTP is valid for ${minutes} minutes. Please do not share this OTP with anyone. TwoPay will never ask you to disclose your OTP.`, templateId: env.SMS_OTP_TEMPLATE_ID });
     } catch (err) {
       logger.error({ err }, 'OTP delivery failed');
       await OtpVerification.updateOne({ requestId }, { invalidatedAt: new Date() });

@@ -39,7 +39,7 @@ export function createAdminOtpService({ env, logger, store, sms }) {
       if (!demo && sms && admin.mobile) {
         try {
           const minutes = Math.ceil(env.OTP_TTL_SECONDS / 60);
-          await sms.send({ to: admin.mobile, message: `Your admin login OTP is ${otp}. It expires in ${minutes} minutes.` });
+          await sms.send({ to: admin.mobile, message: `Your TwoPay verification OTP is ${otp}. This OTP is valid for ${minutes} minutes. Please do not share this OTP with anyone. TwoPay will never ask you to disclose your OTP.`, templateId: env.SMS_OTP_TEMPLATE_ID });
         } catch (err) {
           logger.error({ err }, 'Admin OTP delivery failed');
           if (!devMode) throw new AppError('SERVICE_UNAVAILABLE');

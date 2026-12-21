@@ -102,9 +102,9 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
     return item;
   }
 
-  async function notify(mobile, message) {
+  async function notify(mobile, message, templateId) {
     try {
-      await sms?.send({ to: `+91${mobile}`, message });
+      await sms?.send({ to: `+91${mobile}`, message, templateId });
     } catch (error) {
       logger.warn({ reason: error.message }, 'Bill SMS was not sent');
     }
@@ -127,12 +127,19 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
     if (!updated) return Order.findById(order._id);
     if (updated.status === 'CONFIRMED') {
       const d = updated.details;
-      // Bharat Connect SMS receipt, worded exactly as BillAvenue's template. To the number given for SMS
-      // on the payment page, else the account's own.
+      // Must match the DLT-registered template word for word (only the variables change), else the operator drops it:
+      // "Your Bharat Connect bill payment of Rs.{#num#} towards {#alp#} Consumer no {#num#} is successful via Bharat Connect.
+      //  B-Connect Txn ID: {#alp#}. Payment On: {#alp#}. Payment Mode: {#alp#}. Thank you for using TwoPay. https://twopaygo.com"
+      // To the number given for SMS on the payment page, else the account's own.
+      const paidOn = new Date(d.txnAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric' }).replaceAll('/', '.');
+      const paise = updated.amountPaise - updated.discountPaise;
+      const amount = (paise / 100).toFixed(paise % 100 === 0 ? 0 : 2);
       await notify(
         d.mobile || d.accountMobile,
-        `Thank you for payment of ${rupees(updated.amountPaise - updated.discountPaise)} against ${d.biller}, Consumer no ${d.consumerNumber}, ` +
-          `B-connect Txn ID ${updated.providerReference} on ${new Date(d.txnAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} vide ${d.paymentMode}.`,
+        `Your Bharat Connect bill payment of Rs.${amount} towards ${d.biller} Consumer no ${d.consumerNumber} is successful via Bharat Connect. ` +
+          `B-Connect Txn ID: ${updated.providerReference}. Payment On: ${paidOn}. Payment Mode: ${d.paymentMode}. ` +
+          'Thank you for using TwoPay. https://twopaygo.com',
+        env.SMS_BILL_SUCCESS_TEMPLATE_ID,
       );
     }
     return updated;
@@ -430,8 +437,10 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
       });
       await notify(
         order.details.mobile || order.details.accountMobile,
-        `Your Complaint has been registered successfully for B-connect Txn ID ${txnRefId}. Your Complaint ID is ${complaint.complaintId}. ` +
-          'You can track status of your complaint using your Complaint ID.',
+        `Your Bharat Connect (BBPS) bill payment complaint has been registered successfully for B-Connect Txn ID ${txnRefId}. ` +
+          `Your Complaint ID is ${complaint.complaintId}. You can track the status of your complaint using your Complaint ID at ` +
+          'https://customer.twopaygo.com/recharge/bills/complaints/track. - TwoPay',
+        env.SMS_COMPLAINT_TEMPLATE_ID,
       );
       return complaint;
     },

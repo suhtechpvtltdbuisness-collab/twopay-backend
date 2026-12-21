@@ -68,8 +68,17 @@ const envSchema = z
     ALLOWED_COUNTRY_CODES: csv('+91').pipe(z.array(z.string().regex(/^\+\d{1,3}$/)).min(1)),
 
     // "console" prints messages to the terminal for local development. No real vendor is integrated yet.
-    SMS_PROVIDER: z.enum(['console']).optional(),
+    // "ping4sms" sends real SMS through Satzilio (STPL); it needs SMS_API_KEY and SMS_SENDER_ID.
+    SMS_PROVIDER: z.enum(['console', 'ping4sms']).optional(),
     SMS_API_KEY: optional,
+    SMS_SENDER_ID: optional,
+    SMS_ROUTE: optional,
+    // DLT template ID of the "bill payment successful" SMS.
+    SMS_BILL_SUCCESS_TEMPLATE_ID: optional,
+    // DLT template ID of the OTP SMS (customer and admin logins).
+    SMS_OTP_TEMPLATE_ID: optional,
+    // DLT template ID of the "complaint registered" SMS.
+    SMS_COMPLAINT_TEMPLATE_ID: optional,
     EMAIL_PROVIDER: z.enum(['console']).optional(),
     EMAIL_API_KEY: optional,
 
@@ -141,6 +150,9 @@ const envSchema = z
       for (const key of ['ACCESS_CODE', 'WORKING_KEY', 'IV', 'INSTITUTE_ID', 'AGENT_ID']) {
         if (!env[`BILLAVENUE_${key}`]) issue(`BILLAVENUE_${key}`, 'is required when BILLPAY_PROVIDER=billavenue');
       }
+    }
+    if (env.SMS_PROVIDER === 'ping4sms') {
+      for (const key of ['SMS_API_KEY', 'SMS_SENDER_ID']) if (!env[key]) issue(key, 'is required when SMS_PROVIDER=ping4sms');
     }
     if (env.NODE_ENV === 'production') {
       if (env.BILLPAY_PROVIDER === 'mock' && !env.DEMO_MODE) issue('BILLPAY_PROVIDER', 'the mock bill network is not allowed in production');
