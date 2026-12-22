@@ -111,3 +111,9 @@ describe('demo mode', () => {
     await app().api().get('/api/v1/b2c/flights/airports').expect(200);
   });
 });
+
+describe('DEMO_ALLOW_SHARED_DB', () => {
+  it('accepts a non-demo database when explicitly allowed', () => {
+    expect(() => testEnv({ ...demo, MONGODB_URI: 'mongodb://127.0.0.1:1/twopaydb', DEMO_ALLOW_SHARED_DB: 'true' })).not.toThrow();
+  });
+});

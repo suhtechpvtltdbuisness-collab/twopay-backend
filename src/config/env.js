@@ -113,6 +113,8 @@ const envSchema = z
           .transform((v) => `+91${v.slice(-10)}`),
       ),
     ),
+    // Lets DEMO_MODE use a database without "demo" in its name. Mock bookings then land in that database.
+    DEMO_ALLOW_SHARED_DB: boolFlag.default(false),
     DEMO_ADMIN_EMAILS: csv('').pipe(z.array(z.string().toLowerCase().pipe(z.email()))),
 
     PAYMENT_PROVIDER: z.enum(['ccavenue']).optional(),
@@ -144,7 +146,7 @@ const envSchema = z
       issue('COOKIE_SAMESITE', '"none" requires HTTPS and is allowed only in production');
     }
     // Keeps invented bookings and shown OTPs away from real data.
-    if (env.DEMO_MODE && !/\/\/[^/]+\/[^/?]*demo/i.test(env.MONGODB_URI)) {
+    if (env.DEMO_MODE && !env.DEMO_ALLOW_SHARED_DB && !/\/\/[^/]+\/[^/?]*demo/i.test(env.MONGODB_URI)) {
       issue('MONGODB_URI', 'DEMO_MODE needs a database with "demo" in its name, for example .../twopaydb_demo');
     }
     if (env.PAYMENT_PROVIDER === 'ccavenue') {
