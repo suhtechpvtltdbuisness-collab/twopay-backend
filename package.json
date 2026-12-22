@@ -17,7 +17,8 @@
     "lint": "eslint .",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
     "docs:generate": "node scripts/generate-docs.js",
-    "billpay:check": "NODE_ENV=${NODE_ENV:-development} node scripts/billpay-check.js"
+    "billpay:check": "NODE_ENV=${NODE_ENV:-development} node scripts/billpay-check.js",
+    "billpay:sync": "NODE_ENV=${NODE_ENV:-development} node scripts/billpay-sync.js"
   },
   "dependencies": {
     "argon2": "^0.45.2",
