@@ -73,7 +73,7 @@ export function offerRoutes({ audit, orders, supplier }) {
     }
     const quoted = await orders.readQuote(body.service, body.quoteId);
     if (body.service === 'BILL') return quoted.amountPaise;
-    if (body.service === 'FLIGHT') return flightAmount(supplier(), quoted.farePaise, body.travellers, body.seats);
+    if (body.service === 'FLIGHT') return quoted.totalPaise ?? flightAmount(supplier(), quoted.farePaise, body.travellers, body.seats);
     const fares = new Map(supplier().seats().map((s) => [s.number, s.farePaise]));
     if (new Set(body.seats).size !== body.seats.length) throw invalid('seats', 'seats must be different');
     if (body.seats.some((seat) => !fares.has(seat))) throw invalid('seats', 'unknown seat number');

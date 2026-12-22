@@ -5220,13 +5220,16 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** none
 - **Required permission:** none
 - **Headers:** `X-Request-Id` (optional)
-- **Notes:** One way. For a round trip search each direction. Each result has a `quoteId` valid for 15 minutes.
+- **Notes:** One way. For a round trip search each direction. Send the passenger counts (`adults` 12+ years, `children` 2 to 11, `infants` under 2); the booking must have the same passengers. `farePaise` is for one adult and `totalPaise` for everyone searched. Each result has a `quoteId` valid for 15 minutes.
 
 | Parameter | In | Required | Schema |
 |---|---|---|---|
 | `from` | query | yes | `{"type":"string","pattern":"^[A-Z]{3}$"}` |
 | `to` | query | yes | `{"type":"string","pattern":"^[A-Z]{3}$"}` |
 | `date` | query | yes | `{"type":"string","format":"date","pattern":"^(?:(?:\\d\\d[2468][048]\|\\d\\d[13579][26]\|\\d\\d0[48]\|[02468][048]00\|[13579][26]00)-02-29\|\\d{4}-(?:(?:0[13578]\|1[02])-(?:0[1-9]\|[12]\\d\|3[01])\|(?:0[469]\|11)-(?:0[1-9]\|[12]\\d\|30)\|(?:02)-(?:0[1-9]\|1\\d\|2[0-8])))$"}` |
+| `adults` | query | no | `{"default":1,"type":"integer","minimum":1,"maximum":9}` |
+| `children` | query | no | `{"default":0,"type":"integer","minimum":0,"maximum":8}` |
+| `infants` | query | no | `{"default":0,"type":"integer","minimum":0,"maximum":4}` |
 
 **200 success: `data` schema**
 
@@ -5363,7 +5366,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
 - **Authentication:** B2C customer access token
 - **Required permission:** none
 - **Headers:** `Authorization: Bearer <accessToken>`; `Content-Type: application/json`; `X-Request-Id` (optional)
-- **Notes:** Creates an order awaiting payment. The price comes from the quote and the chosen seats. Each traveller may have a `seat` from the seat map; seats are held for 15 minutes. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.
+- **Notes:** Creates an order awaiting payment. The price comes from the quote and the chosen seats. For real flights the price is checked with the airline now, `dob` is required for every traveller, seats cannot be chosen yet, and the travellers must match the search (adults, children, infants by age). The ticket is issued once the payment succeeds. Each traveller may have a `seat` from the seat map; seats are held for 15 minutes. Send `offerCode` to book with a coupon. An unusable code rejects the booking and keeps the quote, so the user can correct it.
 
 **Example request body**
 
@@ -5375,6 +5378,7 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
       "name": "Ravi Kumar",
       "age": 30,
       "gender": "MALE",
+      "dob": "1996-05-14",
       "seat": "2A"
     }
   ],
@@ -5420,6 +5424,11 @@ Sign-in flows: [AUTHENTICATION_FLOW.md](AUTHENTICATION_FLOW.md).
               "FEMALE",
               "OTHER"
             ]
+          },
+          "dob": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           },
           "seat": {
             "type": "string",

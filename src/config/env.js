@@ -85,6 +85,12 @@ const envSchema = z
     // "mock" returns invented flights, buses, plans and bills. No real supplier is integrated yet.
     SUPPLIER_PROVIDER: z.enum(['mock']).optional(),
 
+    // Flights. Unset follows SUPPLIER_PROVIDER. "tripjack" books real flights: UAT uses apitest.tripjack.com,
+    // production uses api.tripjack.com. The key stays on the server only.
+    FLIGHT_PROVIDER: z.enum(['mock', 'tripjack']).optional(),
+    TRIPJACK_API_KEY: optional,
+    TRIPJACK_BASE_URL: z.url({ protocol: /^https$/ }).default('https://apitest.tripjack.com'),
+
     // Bill payments (Bharat Connect). Unset follows SUPPLIER_PROVIDER.
     BILLPAY_PROVIDER: z.enum(['mock', 'billavenue']).optional(),
     BILLAVENUE_BASE_URL: z.url({ protocol: /^https$/ }).default('https://stgapi.billavenue.com/billpay'),
@@ -150,6 +156,9 @@ const envSchema = z
       for (const key of ['ACCESS_CODE', 'WORKING_KEY', 'IV', 'INSTITUTE_ID', 'AGENT_ID']) {
         if (!env[`BILLAVENUE_${key}`]) issue(`BILLAVENUE_${key}`, 'is required when BILLPAY_PROVIDER=billavenue');
       }
+    }
+    if (env.FLIGHT_PROVIDER === 'tripjack' && !env.TRIPJACK_API_KEY) {
+      issue('TRIPJACK_API_KEY', 'is required when FLIGHT_PROVIDER=tripjack');
     }
     if (env.SMS_PROVIDER === 'ping4sms') {
       for (const key of ['SMS_API_KEY', 'SMS_SENDER_ID']) if (!env[key]) issue(key, 'is required when SMS_PROVIDER=ping4sms');

@@ -21,7 +21,7 @@ export const orderView = z.object({
 });
 
 /** Keeps what the bill network needs, but the client does not, out of responses. */
-const publicDetails = ({ raw: _raw, device: _device, ...details }) => details;
+const publicDetails = ({ raw: _raw, device: _device, priceId: _priceId, ...details }) => details;
 
 export const toOrder = (o) => ({
   id: String(o._id),

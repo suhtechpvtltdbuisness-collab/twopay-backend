@@ -64,6 +64,7 @@ export function createOrderService({ env, store, supplier }) {
 
   function refundFor(order) {
     if (!['FLIGHT', 'BUS'].includes(order.type)) throw wrongStatus('Recharges and bill payments cannot be cancelled');
+    if (order.type === 'FLIGHT' && !order.isMock) throw wrongStatus('This flight is ticketed with the airline. Contact support to cancel it');
     if (order.status !== 'CONFIRMED') throw wrongStatus('Only a confirmed booking can be cancelled');
     if (order.travelAt <= new Date()) throw wrongStatus('The journey has already started');
     const paid = order.amountPaise - order.discountPaise;
@@ -72,10 +73,10 @@ export function createOrderService({ env, store, supplier }) {
   }
 
   /** Marks a paid flight, bus or recharge order as confirmed and keeps its seats. */
-  async function confirm(customerId, id, providerReference) {
+  async function confirm(customerId, id, providerReference, details = {}) {
     const order = await Order.findOneAndUpdate(
       { _id: id, customer: customerId, status: 'PENDING_PAYMENT', expiresAt: mongoose.trusted({ $gt: new Date() }) },
-      { status: 'CONFIRMED', providerReference },
+      { status: 'CONFIRMED', providerReference, ...details },
       { returnDocument: 'after' },
     );
     if (!order) {
@@ -100,7 +101,14 @@ export function createOrderService({ env, store, supplier }) {
         const holder = await store.get(seatKey(order.details.tripId, seat));
         if (holder && holder !== String(order._id)) throw new AppError('SEAT_UNAVAILABLE', { message: `Seat ${seat} is no longer available` });
       }
-      // No real supplier is integrated yet, so the ticket number is the payment reference.
+      if (order.type === 'FLIGHT' && !order.isMock) {
+        // The money is in. Ticket the flight now; a refusal sends the payment back to the customer.
+        const ticket = await supplier().bookFlight(order);
+        return confirm(customerId, id, ticket.providerReference, {
+          $set: { 'details.pnr': ticket.pnr, 'details.paymentReference': paymentReference },
+        });
+      }
+      // Buses, recharges and bills have no real supplier yet, so the ticket number is the payment reference.
       return confirm(customerId, id, `PG${paymentReference}`);
     },
 
@@ -163,7 +171,8 @@ export function createOrderService({ env, store, supplier }) {
 
     /** DEVELOPMENT AND DEMO ONLY: stands in for a successful payment until a gateway is integrated. */
     async testConfirm(customerId, id) {
-      if ((env.NODE_ENV === 'production' && !env.DEMO_MODE) || !supplier().isMock) throw new AppError('FORBIDDEN');
+      const order = await getOwn(customerId, id);
+      if ((env.NODE_ENV === 'production' && !env.DEMO_MODE) || !order.isMock) throw new AppError('FORBIDDEN');
       return confirm(customerId, id, `MOCK${randomDigits(8)}`);
     },
 
