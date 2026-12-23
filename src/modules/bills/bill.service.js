@@ -131,7 +131,11 @@ export function createBillService({ env, logger, billpay, orders, sms, otp }) {
       // "Your Bharat Connect bill payment of Rs.{#num#} towards {#alp#} Consumer no {#num#} is successful via Bharat Connect.
       //  B-Connect Txn ID: {#alp#}. Payment On: {#alp#}. Payment Mode: {#alp#}. Thank you for using TwoPay. https://twopaygo.com"
       // To the number given for SMS on the payment page, else the account's own.
-      const paidOn = new Date(d.txnAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric' }).replaceAll('/', '.');
+      // The date and the time both go in the one "Payment On" variable, in IST: 23.12.2026 02:35 PM.
+      const txnAt = new Date(d.txnAt);
+      const paidDate = txnAt.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric' }).replaceAll('/', '.');
+      const paidTime = txnAt.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+      const paidOn = `${paidDate} ${paidTime}`;
       const paise = updated.amountPaise - updated.discountPaise;
       const amount = (paise / 100).toFixed(paise % 100 === 0 ? 0 : 2);
       await notify(

@@ -70,7 +70,7 @@ describe('bill payments (mock network)', () => {
   it('searches and takes a complaint by an OTP verified mobile number', async () => {
     const paid = await confirm((await order({ billerId: 'OTNS00005XXZ43', params: uat, amountPaise: 5000, mobile: '9123456780' })).id);
     // The SMS receipt goes to the number given for SMS, with the B-Connect Txn ID.
-    expect(ctx.outbox.sms.at(-1)).toMatchObject({ to: '+919123456780', message: expect.stringMatching(new RegExp(`^Your Bharat Connect bill payment of Rs\\.\\d+(\\.\\d{2})? towards .+ Consumer no .+ is successful via Bharat Connect\\. B-Connect Txn ID: ${paid.providerReference}\\. Payment On: \\d{2}\\.\\d{2}\\.\\d{4}\\. Payment Mode: .+\\. Thank you for using TwoPay\\. https://twopaygo\\.com$`)) });
+    expect(ctx.outbox.sms.at(-1)).toMatchObject({ to: '+919123456780', message: expect.stringMatching(new RegExp(`^Your Bharat Connect bill payment of Rs\\.\\d+(\\.\\d{2})? towards .+ Consumer no .+ is successful via Bharat Connect\\. B-Connect Txn ID: ${paid.providerReference}\\. Payment On: \\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2} (AM|PM)\\. Payment Mode: .+\\. Thank you for using TwoPay\\. https://twopaygo\\.com$`)) });
     const today = new Date().toISOString().slice(0, 10);
     const search = (who, extra) => get(`/b2c/bills/transactions?mobile=9123456780&from=${today}&to=${today}${extra}`, who);
 
